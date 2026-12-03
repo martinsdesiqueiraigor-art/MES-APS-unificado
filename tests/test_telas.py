@@ -30,3 +30,15 @@ def test_nenhum_template_embutido(mes):
     src = open(mes.__file__, encoding="utf-8").read()
     assert "render_template_string" not in src
     assert '_TEMPLATE = """' not in src
+
+
+def test_sem_recurso_externo():
+    for raiz in ("templates", "static/css", "static/js", "static/img"):
+        for caminho in pathlib.Path(ROOT, raiz).rglob("*.*"):
+            txt = caminho.read_text(encoding="utf-8")
+            assert "https://" not in txt and "http://" not in txt.replace("http://www.w3.org/2000/svg", ""), caminho
+
+
+@pytest.mark.parametrize("arq", ["css/app.css", "js/app.js", "img/icons.svg", "img/logo.svg", "vendor/chart.umd.min.js"])
+def test_static_servido(mes, arq):
+    assert mes.app.test_client().get(f"/static/{arq}").status_code == 200

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Casillas">
+  <!-- Logo provisória: C laranja geométrico + losango azul. Trocar pela oficial quando disponível. -->
+  <path d="M46 14.5A22 22 0 1 0 46 49.5" fill="none" stroke="#f97316" stroke-width="10" stroke-linecap="square"/>
+  <path d="M46 24 L54 32 L46 40 L38 32 Z" fill="#2563eb"/>
+</svg>
