@@ -1,15 +1,18 @@
 {% extends "base.html" %}
+{% set layout = "simples" %}
+{% block titulo %}Trocar senha · Casillas MES{% endblock %}
 {% block conteudo %}
-<div class="card" style="max-width: 350px; margin: 30px auto;">
-    <h3 style="text-align:center;">🔑 Trocar senha</h3>
+<div class="card">
+    <h3>Trocar senha</h3>
     <form method="POST">
-        <div class="form-group"><label>Senha atual</label>
-            <input type="password" name="atual" required autocomplete="current-password"></div>
-        <div class="form-group"><label>Nova senha (mín. 6)</label>
-            <input type="password" name="nova" minlength="6" required autocomplete="new-password"></div>
-        <div class="form-group"><label>Repita a nova senha</label>
-            <input type="password" name="nova2" minlength="6" required autocomplete="new-password"></div>
-        <button type="submit" class="btn btn-primary">Salvar nova senha</button>
+        <div class="form-group"><label for="atual">Senha atual</label>
+            <input id="atual" type="password" name="atual" required autocomplete="current-password"></div>
+        <div class="form-group"><label for="nova">Nova senha (mín. 6)</label>
+            <input id="nova" type="password" name="nova" minlength="6" required autocomplete="new-password"></div>
+        <div class="form-group"><label for="nova2">Repita a nova senha</label>
+            <input id="nova2" type="password" name="nova2" minlength="6" required autocomplete="new-password"></div>
+        <button type="submit" class="btn btn-warning btn-grande">Salvar nova senha</button>
     </form>
+    <a href="/" class="btn btn-secondary btn-sm" style="width:100%;margin-top:10px;">Voltar</a>
 </div>
 {% endblock %}

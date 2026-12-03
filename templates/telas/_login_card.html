@@ -1,17 +1,15 @@
-<div class="card" style="max-width: 350px; margin: 30px auto;">
-    <h3 style="text-align:center;">🔐 Login</h3>
-    <p style="text-align:center; color:#78909c; font-size:12px; margin-bottom:15px;">
-        Digite sua matrícula e senha
-    </p>
+<div class="card">
+    <h3>Entrar</h3>
+    <p class="text-muted" style="margin:-6px 0 14px;">Use sua matrícula e senha.</p>
     <form method="POST">
         <div class="form-group">
-            <label>Matrícula</label>
-            <input type="text" inputmode="numeric" name="matricula" placeholder="Ex: 1024" required>
+            <label for="matricula">Matrícula</label>
+            <input id="matricula" type="text" inputmode="numeric" name="matricula" placeholder="Ex: 1024" autocomplete="username" required>
         </div>
         <div class="form-group">
-            <label>Senha</label>
-            <input type="password" name="senha" placeholder="Digite sua senha" required>
+            <label for="senha">Senha</label>
+            <input id="senha" type="password" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
         </div>
-        <button type="submit" class="btn btn-primary">🚀 Entrar</button>
+        <button type="submit" class="btn btn-warning btn-grande">Entrar</button>
     </form>
 </div>

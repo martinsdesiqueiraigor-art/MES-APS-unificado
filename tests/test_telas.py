@@ -48,3 +48,14 @@ def test_funcoes_de_modal_disponiveis():
     js = pathlib.Path(ROOT, "static/js/app.js").read_text(encoding="utf-8")
     for f in ("function openM(", "function closeM(", "function fillEdit("):
         assert f in js
+
+
+CORES_ANTIGAS = ["#0d1b2a", "#111927", "#1a2a3a", "#0a0e17", "#4fc3f7", "#78909c", "#1a3a4a", "#1a237e"]
+TELAS_MIGRADAS = ["_login_card", "login", "trocar_senha"]
+
+
+@pytest.mark.parametrize("tela", TELAS_MIGRADAS)
+def test_telas_sem_cor_antiga(tela):
+    txt = pathlib.Path(ROOT, "templates/telas", f"{tela}.html").read_text(encoding="utf-8").lower()
+    for cor in CORES_ANTIGAS:
+        assert cor not in txt, f"{tela}: {cor}"
