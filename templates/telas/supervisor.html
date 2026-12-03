@@ -1,31 +1,22 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ic %}
+{% block titulo %}Painel do supervisor · Casillas MES{% endblock %}
+{% block acoes_topo %}
+<a class="btn btn-warning btn-sm" href="/pcp">{{ ic('plus', 'ic-sm') }} Nova OP</a>
+<a class="btn btn-secondary btn-sm" href="/supervisor/consulta">{{ ic('search', 'ic-sm') }} Consultar OP</a>
+<a class="btn btn-secondary btn-sm" href="/supervisor/fila">{{ ic('check', 'ic-sm') }} Fila</a>
+{% endblock %}
 {% block conteudo %}
-<!-- PAINEL -->
-<div class="card" style="border-top: 4px solid #2196F3;">
-    <h3>👮 Painel do Supervisor</h3>
-    <div class="grid-2">
-        <div class="metric-card">
-            <div class="value" style="color:#90caf9;">{{ total_operadores }}</div>
-            <div class="label">Operadores</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#81c784;">{{ total_maquinas }}</div>
-            <div class="label">Máquinas</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#ffcc80;">{{ total_ops }}</div>
-            <div class="label">OPs Ativas</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#ef9a9a;">{{ total_apontamentos }}</div>
-            <div class="label">Apontamentos Hoje</div>
-        </div>
-    </div>
+<div class="stats">
+    <div class="stat azul"><div class="rot">Operadores {{ ic('users', 'ic-sm') }}</div><div class="num">{{ total_operadores }}</div></div>
+    <div class="stat ok"><div class="rot">Máquinas {{ ic('factory', 'ic-sm') }}</div><div class="num">{{ total_maquinas }}</div></div>
+    <div class="stat aviso"><div class="rot">OPs ativas {{ ic('clipboard', 'ic-sm') }}</div><div class="num">{{ total_ops }}</div></div>
+    <div class="stat"><div class="rot">Apontamentos hoje {{ ic('timer', 'ic-sm') }}</div><div class="num">{{ total_apontamentos }}</div></div>
 </div>
 
 <!-- 1. CADASTRAR OPERADOR -->
-<div class="card" id="operador">
-    <h3>📦 Cadastrar Operador</h3>
+<details class="card" id="operador">
+    <summary>{{ ic('user') }} Cadastrar operador</summary>
     <form method="POST" action="/supervisor/operador">
         <div class="flex">
             <div class="flex-1">
@@ -47,13 +38,13 @@
             <label>Senha</label>
             <input type="password" name="senha" placeholder="Senha inicial (mín. 6)" minlength="6" required autocomplete="new-password">
         </div>
-        <button type="submit" class="btn btn-primary">➕ Cadastrar</button>
+        <button type="submit" class="btn btn-warning">Cadastrar</button>
     </form>
-</div>
+</details>
 
 <!-- 2. CADASTRAR MÁQUINA -->
-<div class="card" id="maquina">
-    <h3>🏭 Cadastrar Máquina</h3>
+<details class="card" id="maquina">
+    <summary>{{ ic('factory') }} Cadastrar máquina</summary>
     <form method="POST" action="/supervisor/maquina">
         <div class="flex">
             <div class="flex-1">
@@ -63,13 +54,13 @@
                 <div class="form-group"><label>Descrição</label><input type="text" name="descricao" required></div>
             </div>
         </div>
-        <button type="submit" class="btn btn-primary">➕ Cadastrar</button>
+        <button type="submit" class="btn btn-warning">Cadastrar</button>
     </form>
-</div>
+</details>
 
 <!-- 3. CADASTRAR DESENHO -->
-<div class="card" id="desenho" style="border-top: 4px solid #4fc3f7;">
-    <h3>📐 Cadastrar Desenho</h3>
+<details class="card" id="desenho">
+    <summary>{{ ic('file') }} Cadastrar desenho</summary>
     <form method="POST" action="/supervisor/desenho">
         <div class="flex">
             <div class="flex-1">
@@ -79,13 +70,13 @@
                 <div class="form-group"><label>Nome da Peça</label><input type="text" name="nome_peca" placeholder="Ex: Suporte" required></div>
             </div>
         </div>
-        <button type="submit" class="btn btn-primary">➕ Cadastrar Desenho</button>
+        <button type="submit" class="btn btn-warning">Cadastrar Desenho</button>
     </form>
-</div>
+</details>
 
 <!-- 4. CADASTRAR ROTEIRO -->
-<div class="card" id="roteiro" style="border-top: 4px solid #ff9800;">
-    <h3>⚙️ Adicionar Etapa ao Roteiro</h3>
+<details class="card" id="roteiro">
+    <summary>{{ ic('git-branch') }} Adicionar etapa ao roteiro</summary>
     <form method="POST" action="/supervisor/roteiro/adicionar">
         <div class="form-group">
             <label>Desenho</label>
@@ -111,18 +102,16 @@
                 <div class="form-group"><label>Tempo (min/pç)</label><input type="number" step="0.1" name="tempo_ciclo_minutos" placeholder="1.5" required></div>
             </div>
         </div>
-        <button type="submit" class="btn btn-primary">➕ Adicionar Etapa</button>
+        <button type="submit" class="btn btn-warning">Adicionar Etapa</button>
     </form>
     
-    <div style="margin-top:12px;">
-        <a href="/supervisor/roteiro/gerenciar" class="btn btn-sm btn-info" style="text-align:center;text-decoration:none;display:block;">⚙️ Gerenciar Roteiros</a>
-    </div>
-</div>
+    <a href="/supervisor/roteiro/gerenciar" class="btn btn-secondary" style="margin-top:10px;">Gerenciar roteiros</a>
+</details>
 
 <!-- 5. LISTA DE OPERADORES -->
-<div class="card" id="operadores">
-    <h3>👥 Lista de Operadores</h3>
-    <table class="table">
+<details class="card" id="operadores">
+    <summary>{{ ic('users') }} Operadores</summary>
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Matrícula</th><th>Nome</th><th>Turno</th></tr></thead>
         <tbody>
         {% for op in operadores %}
@@ -133,13 +122,13 @@
         </tr>
         {% endfor %}
         </tbody>
-    </table>
-</div>
+    </table></div>
+</details>
 
 <!-- 6. LISTA DE MÁQUINAS -->
-<div class="card" id="maquinas">
-    <h3>🏭 Lista de Máquinas</h3>
-    <table class="table">
+<details class="card" id="maquinas">
+    <summary>{{ ic('factory') }} Máquinas</summary>
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Código</th><th>Descrição</th><th>Status</th></tr></thead>
         <tbody>
         {% for m in maquinas %}
@@ -150,13 +139,13 @@
         </tr>
         {% endfor %}
         </tbody>
-    </table>
-</div>
+    </table></div>
+</details>
 
 <!-- 7. LISTA DE DESENHOS -->
-<div class="card" id="desenhos">
-    <h3>📐 Lista de Desenhos</h3>
-    <table class="table">
+<details class="card" id="desenhos">
+    <summary>{{ ic('file') }} Desenhos</summary>
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Número</th><th>Nome da Peça</th></tr></thead>
         <tbody>
         {% for d in desenhos %}
@@ -166,20 +155,20 @@
         </tr>
         {% endfor %}
         </tbody>
-    </table>
-</div>
+    </table></div>
+</details>
 
 <!-- 8. RELATÓRIOS -->
-<div class="card" id="relatorios" style="border-top: 4px solid #4CAF50;">
-    <h3>📊 Relatórios</h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/relatorio/csv/dia" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">📄 Hoje</a>
-        <a href="/relatorio/csv/semana" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">📄 Semana</a>
-        <a href="/relatorio/csv/mes" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">📄 Mês</a>
+<details class="card" id="relatorios" open>
+    <summary>{{ ic('chart') }} Relatórios</summary>
+    <div class="flex">
+        <a href="/relatorio/csv/dia" class="btn btn-secondary btn-sm" style="flex:1;">{{ ic('download', 'ic-sm') }} Hoje</a>
+        <a href="/relatorio/csv/semana" class="btn btn-secondary btn-sm" style="flex:1;">{{ ic('download', 'ic-sm') }} Semana</a>
+        <a href="/relatorio/csv/mes" class="btn btn-secondary btn-sm" style="flex:1;">{{ ic('download', 'ic-sm') }} Mês</a>
     </div>
     
-    <h4 style="margin-top:12px;">📈 Produtividade por Operador</h4>
-    <table class="table">
+    <h4>Produtividade por operador</h4>
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Operador</th><th>Peças</th><th>Refugo</th></tr></thead>
         <tbody>
         {% if relatorio_dados %}
@@ -194,6 +183,6 @@
             <tr><td colspan="3" class="text-muted" style="text-align:center;">Nenhum dado disponível</td></tr>
         {% endif %}
         </tbody>
-    </table>
-</div>
+    </table></div>
+</details>
 {% endblock %}

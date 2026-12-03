@@ -51,7 +51,7 @@ def test_funcoes_de_modal_disponiveis():
 
 
 CORES_ANTIGAS = ["#0d1b2a", "#111927", "#1a2a3a", "#0a0e17", "#4fc3f7", "#78909c", "#1a3a4a", "#1a237e"]
-TELAS_MIGRADAS = ["_login_card", "login", "trocar_senha", "operador"]
+TELAS_MIGRADAS = ["_login_card", "login", "trocar_senha", "operador", "supervisor"]
 
 
 @pytest.mark.parametrize("tela", TELAS_MIGRADAS)
@@ -72,3 +72,11 @@ def test_operador_acao_principal(mes):
     html = c.get("/operador").get_data(as_text=True)
     assert 'class="crono' in html
     assert html.count("btn-grande") >= 3  # Iniciar + Fechar + Confirmar fechamento
+
+
+def test_supervisor_numeros_e_atalhos(mes):
+    html = logado(mes, "admin").get("/supervisor").get_data(as_text=True)
+    assert html.count('class="stat') >= 4
+    assert '<details class="card" id="operador"' in html
+    for href in ('href="/pcp"', 'href="/supervisor/consulta"', 'href="/supervisor/fila"'):
+        assert href in html.split('<main class="conteudo">')[1].split('id="andon-banner"')[0]
