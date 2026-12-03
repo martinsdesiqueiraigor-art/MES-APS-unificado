@@ -15,7 +15,7 @@
     <script src="/static/js/app.js" defer></script>
 </head>
 <body class="{{ 'com-menu' if (logado and layout != 'simples') }}" data-sup="{{ '1' if sup else '0' }}" data-logado="{{ '1' if logado else '0' }}">
-{% macro ic(nome, cls='') %}<svg class="ic {{ cls }}" aria-hidden="true"><use href="/static/img/icons.svg#i-{{ nome }}"/></svg>{% endmacro %}
+{% from "_macros.html" import ic %}
 {% macro item(href, icone, texto, testid=None, alvo=None) %}
 <a href="{{ href }}"{% if request.path == href %} class="ativo"{% endif %}{% if testid %} data-testid="{{ testid }}"{% endif %}{% if alvo %} target="{{ alvo }}"{% endif %}>{{ ic(icone) }}<span>{{ texto }}</span>{{ caller() if caller }}</a>
 {% endmacro %}

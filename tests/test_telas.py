@@ -51,7 +51,7 @@ def test_funcoes_de_modal_disponiveis():
 
 
 CORES_ANTIGAS = ["#0d1b2a", "#111927", "#1a2a3a", "#0a0e17", "#4fc3f7", "#78909c", "#1a3a4a", "#1a237e"]
-TELAS_MIGRADAS = ["_login_card", "login", "trocar_senha"]
+TELAS_MIGRADAS = ["_login_card", "login", "trocar_senha", "operador"]
 
 
 @pytest.mark.parametrize("tela", TELAS_MIGRADAS)
@@ -59,3 +59,16 @@ def test_telas_sem_cor_antiga(tela):
     txt = pathlib.Path(ROOT, "templates/telas", f"{tela}.html").read_text(encoding="utf-8").lower()
     for cor in CORES_ANTIGAS:
         assert cor not in txt, f"{tela}: {cor}"
+
+
+def test_operador_acao_principal(mes):
+    from conftest import csrf
+    c = logado(mes, "operador")
+    html = c.get("/operador").get_data(as_text=True)
+    assert 'class="btn btn-success btn-grande"' in html  # Iniciar
+    op = mes.query("SELECT num_op FROM ordens_producao ORDER BY num_op LIMIT 1", one=True)["num_op"]
+    maq = mes.query("SELECT codigo_maquina FROM maquinas LIMIT 1", one=True)["codigo_maquina"]
+    c.post("/operador/iniciar", data={"op_etapa": f"{op}|10", "codigo_maquina": maq, "_csrf_token": csrf(c, "/operador")})
+    html = c.get("/operador").get_data(as_text=True)
+    assert 'class="crono' in html
+    assert html.count("btn-grande") >= 3  # Iniciar + Fechar + Confirmar fechamento

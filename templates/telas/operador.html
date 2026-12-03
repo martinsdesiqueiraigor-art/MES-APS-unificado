@@ -1,201 +1,179 @@
 {% extends "base.html" %}
+{% block titulo %}Terminal do operador · Casillas MES{% endblock %}
+{% from "_macros.html" import ic %}
 {% block conteudo %}
 {% if not session.get('matricula') %}
     {% include "telas/_login_card.html" %}
 {% else %}
-    <div class="grid-3">
-        <div class="metric-card">
-            <div class="value">{{ ativas|length }}</div>
-            <div class="label">🔄 Ativas</div>
+    <div class="stats tres">
+        <div class="stat azul">
+            <div class="rot">Ativas {{ ic('timer', 'ic-sm') }}</div>
+            <div class="num">{{ ativas|length }}</div>
         </div>
-        <div class="metric-card" data-testid="meu-boas-hoje">
-            <div class="value" style="color:#81c784;">{{ meu.boas }}</div>
-            <div class="label">✅ Peças boas hoje</div>
+        <div class="stat ok" data-testid="meu-boas-hoje">
+            <div class="rot">Boas hoje {{ ic('check', 'ic-sm') }}</div>
+            <div class="num">{{ meu.boas }}</div>
         </div>
-        <div class="metric-card" data-testid="meu-refugo-hoje">
-            <div class="value" style="color:{{ '#ef9a9a' if meu.refugo else '#ffcc80' }};">{{ meu.refugo }}</div>
-            <div class="label">♻️ Refugo hoje · {{ meu.qualidade }}% qualidade</div>
+        <div class="stat {{ 'perigo' if meu.refugo else '' }}" data-testid="meu-refugo-hoje">
+            <div class="rot">Refugo {{ ic('alert', 'ic-sm') }}</div>
+            <div class="num">{{ meu.refugo }}</div>
+            <div class="det">{{ meu.qualidade }}% qualidade</div>
         </div>
     </div>
-    
+
+    {% if ativas %}
     <div class="card">
-        <h3>▶️ Iniciar Produção</h3>
+        <h3>{{ ic('timer') }} Em produção agora</h3>
+        {% for op in ativas %}
+        <div class="atividade">
+            <div class="atividade-cab">
+                <div>
+                    <b>{{ op.num_op }}</b> · Etapa {{ op.numero_etapa }}
+                    <div class="text-muted">Máquina {{ op.codigo_maquina }} · início {{ op.data_hora_inicio[11:16] if op.data_hora_inicio else '--:--' }}</div>
+                </div>
+                <div class="crono crono-grande" data-start="{{ op.data_hora_inicio }}">00:00:00</div>
+            </div>
+            <button type="button" data-testid="btn-abrir-fechar-{{ op.id }}" class="btn btn-primary btn-grande"
+                    onclick="document.getElementById('fechar-form-{{ op.id }}').hidden=false;this.hidden=true;">{{ ic('square') }} Fechar apontamento</button>
+            <div id="fechar-form-{{ op.id }}" class="fechar-form" hidden>
+                <form method="POST" action="/operador/fechar">
+                    <input type="hidden" name="id" value="{{ op.id }}">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label for="boas-{{ op.id }}">Peças boas</label>
+                            <input id="boas-{{ op.id }}" type="number" inputmode="numeric" name="qtd_boas" required min="0" placeholder="Qtde">
+                        </div>
+                        <div class="form-group">
+                            <label for="ref-{{ op.id }}">Refugo</label>
+                            <input id="ref-{{ op.id }}" type="number" inputmode="numeric" name="refugo" value="0" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="just-{{ op.id }}">Justificativa <span class="text-muted">(obrigatória se refugo &gt; saldo)</span></label>
+                        <textarea id="just-{{ op.id }}" name="justificativa_sucata" rows="2" placeholder="Ex: material fora de tolerância recebido do fornecedor"></textarea>
+                    </div>
+                    <div class="grid-2">
+                        <button type="button" class="btn btn-secondary btn-grande"
+                                onclick="document.getElementById('fechar-form-{{ op.id }}').hidden=true;document.querySelector('[data-testid=btn-abrir-fechar-{{ op.id }}]').hidden=false;">Cancelar</button>
+                        <button type="submit" class="btn btn-success btn-grande">{{ ic('check') }} Confirmar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h3>{{ ic('play') }} Iniciar produção</h3>
         <form method="POST" action="/operador/iniciar">
             <div class="form-group">
-                <label>OP e Etapa</label>
-                <select name="op_etapa" required>
+                <label for="op_etapa">OP e etapa</label>
+                <select id="op_etapa" name="op_etapa" required>
                     {% for op in ops_disponiveis %}
-                    <option value="{{ op.num_op }}|{{ op.numero_etapa }}">
-                        {{ op.num_op }} - Etapa {{ op.numero_etapa }} ({{ op.descricao_etapa }})
-                        Saldo: {{ op.saldo_residual }}
-                    </option>
+                    <option value="{{ op.num_op }}|{{ op.numero_etapa }}">{{ op.num_op }} · Etapa {{ op.numero_etapa }} ({{ op.descricao_etapa }}) · saldo {{ op.saldo_residual }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="form-group">
-                <label>Máquina</label>
-                <select name="codigo_maquina" required>
+                <label for="codigo_maquina">Máquina</label>
+                <select id="codigo_maquina" name="codigo_maquina" required>
                     {% for maq in maquinas_disponiveis %}
-                    <option value="{{ maq.codigo_maquina }}">
-                        {{ maq.codigo_maquina }} - {{ maq.descricao }}
-                    </option>
+                    <option value="{{ maq.codigo_maquina }}">{{ maq.codigo_maquina }} · {{ maq.descricao }}</option>
                     {% endfor %}
                 </select>
             </div>
-            <button type="submit" class="btn btn-success">▶️ Iniciar</button>
+            <button type="submit" class="btn btn-success btn-grande">{{ ic('play') }} Iniciar</button>
         </form>
     </div>
-    
+
+    <div class="card card-alerta">
+        <h3>{{ ic('alert') }} Registrar parada</h3>
+        <form method="POST" action="/operador/parada">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label for="parada-maq">Máquina</label>
+                    <select id="parada-maq" name="codigo_maquina" required data-testid="parada-maquina">
+                        {% for m in maquinas_disponiveis %}
+                        <option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina == maquina_atual %}selected{% endif %}>{{ m.codigo_maquina }} · {{ m.descricao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="parada-mot">Motivo</label>
+                    <select id="parada-mot" name="motivo" required data-testid="parada-motivo">
+                        <option>Falta de Matéria-Prima</option>
+                        <option>Quebra de Componente</option>
+                        <option>Setup</option>
+                        <option>Manutenção Preventiva</option>
+                        <option>Outro</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-danger btn-grande" data-testid="btn-disparar-parada">{{ ic('alert') }} Disparar parada (Andon)</button>
+        </form>
+        {% if paradas_ativas %}
+        <h4>Paradas ativas</h4>
+        {% for p in paradas_ativas %}
+        <div class="list-row">
+            <div class="info"><b>{{ p.codigo_maquina or '-' }}</b><small>{{ p.motivo }} · desde {{ p.data_hora_inicio[11:16] if p.data_hora_inicio else '--:--' }}</small></div>
+            <form method="POST" action="/operador/retomar_parada/{{ p.id }}">
+                <button type="submit" class="btn btn-success btn-sm">{{ ic('play', 'ic-sm') }} Retomar</button>
+            </form>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+
     <div class="card">
-        <h3>📎 Desenho da OP</h3>
+        <h3>{{ ic('file') }} Desenho da OP</h3>
         {% if anexos %}
         <div class="form-group">
-            <label>Desenho técnico (PDF/imagem)</label>
+            <label for="sel-anexo">Desenho técnico (PDF/imagem)</label>
             <select id="sel-anexo" data-testid="select-anexo-op" onchange="updAnexo()">
                 {% for a in anexos %}
                 <option value="/anexo/{{ a.num_op }}" data-img="{{ '1' if (a.content_type or '').startswith('image/') else '' }}">OP {{ a.num_op }} — {{ a.nome_arquivo }}</option>
                 {% endfor %}
             </select>
         </div>
-        <div id="anexo-preview" style="text-align:center;margin-bottom:10px;">
+        <div class="anexo-prev">
             <img id="anexo-img" src="/anexo/{{ anexos[0].num_op }}" alt="Prévia do desenho" data-testid="img-preview-desenho"
-                 style="max-width:100%;max-height:280px;border-radius:8px;border:1px solid #1a2a3a;display:{{ 'block' if (anexos[0].content_type or '').startswith('image/') else 'none' }};">
-            <div id="anexo-pdf" style="display:{{ 'none' if (anexos[0].content_type or '').startswith('image/') else 'block' }};padding:24px;background:#0d1b2a;border-radius:8px;border:1px solid #1a2a3a;">
-                <span style="font-size:36px;">📄</span>
-                <div style="font-size:11px;color:#78909c;margin-top:6px;">Documento PDF — use o botão abaixo para abrir</div>
+                 {% if not (anexos[0].content_type or '').startswith('image/') %}hidden{% endif %}>
+            <div id="anexo-pdf" class="anexo-pdf" {% if (anexos[0].content_type or '').startswith('image/') %}hidden{% endif %}>
+                {{ ic('file') }}<div class="text-muted">Documento PDF — use o botão abaixo para abrir</div>
             </div>
         </div>
-        <a class="btn btn-primary touch-btn" id="btn-ver-anexo" data-testid="btn-ver-anexo" href="/anexo/{{ anexos[0].num_op }}" target="_blank">👁️ Abrir em nova aba / ampliar</a>
+        <a class="btn btn-secondary" id="btn-ver-anexo" data-testid="btn-ver-anexo" href="/anexo/{{ anexos[0].num_op }}" target="_blank">Abrir em nova aba / ampliar</a>
         <script>
         function updAnexo(){
             var sel = document.getElementById('sel-anexo');
             if(!sel || !sel.options[sel.selectedIndex]) return;
-            var opt = sel.options[sel.selectedIndex];
-            var isImg = opt.dataset.img === '1';
+            var isImg = sel.options[sel.selectedIndex].dataset.img === '1';
             var img = document.getElementById('anexo-img');
-            var pdf = document.getElementById('anexo-pdf');
-            img.style.display = isImg ? 'block' : 'none';
-            pdf.style.display = isImg ? 'none' : 'block';
+            img.hidden = !isImg; document.getElementById('anexo-pdf').hidden = isImg;
             if(isImg) img.src = sel.value;
             document.getElementById('btn-ver-anexo').href = sel.value;
         }
         updAnexo();
         </script>
         {% else %}
-        <p style="font-size:12px;color:#78909c;">Nenhum desenho anexado ainda. O supervisor pode anexar em ⚙️ Gerenciar → 📎 Anexos.</p>
+        <p class="text-muted">Nenhum desenho anexado ainda. O supervisor pode anexar em Cadastros → Anexos.</p>
         {% endif %}
     </div>
 
     <div class="card">
-        <h3>🔄 Atividades Ativas</h3>
-        {% if ativas %}
-            {% for op in ativas %}
-            <div style="background:#0d1b2a;padding:10px;border-radius:6px;margin-bottom:8px;border:1px solid #1a2a3a;">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                        <strong>{{ op.num_op }}</strong> - Etapa {{ op.numero_etapa }}
-                        <div style="font-size:11px;color:#78909c;">Máquina: {{ op.codigo_maquina }}</div>
-                        <div style="font-size:11px;color:#78909c;">Início: {{ op.data_hora_inicio[11:16] if op.data_hora_inicio else '--:--' }}</div>
-                        <div style="margin-top:6px;font-family:'Courier New',monospace;font-size:22px;font-weight:bold;color:#10B981;text-shadow:0 0 8px rgba(16,185,129,.4);" class="crono" data-start="{{ op.data_hora_inicio }}">00:00:00</div>
-                    </div>
-                    <button data-testid="btn-abrir-fechar-{{ op.id }}" onclick="document.getElementById('fechar-form-{{ op.id }}').style.display='block'" 
-                            class="btn btn-sm btn-primary">📦 Fechar</button>
-                </div>
-                
-                <div id="fechar-form-{{ op.id }}" style="display:none;margin-top:10px;background:#0a0e17;padding:10px;border-radius:6px;">
-                    <form method="POST" action="/operador/fechar">
-                        <input type="hidden" name="id" value="{{ op.id }}">
-                        <div class="grid-2">
-                            <div class="form-group">
-                                <label>✅ Peças Boas</label>
-                                <input type="number" name="qtd_boas" required min="0" placeholder="Qtde" value="">
-                            </div>
-                            <div class="form-group">
-                                <label>❌ Refugo</label>
-                                <input type="number" name="refugo" value="0" min="0" placeholder="0">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label style="font-size:11px;color:#f59e0b;">📝 Justificativa (obrigatória se refugo > saldo)</label>
-                            <textarea name="justificativa_sucata" rows="2" placeholder="Ex: Material fora de tolerância recebido do fornecedor" style="width:100%;background:#0d1b2a;color:#fff;border:1px solid #1a2a3a;padding:8px;border-radius:4px;font-size:12px;"></textarea>
-                        </div>
-                        <div style="display:flex;gap:6px;margin-top:6px;">
-                            <button type="submit" class="btn btn-sm btn-success" style="flex:1;">✅ Confirmar</button>
-                            <button type="button" onclick="document.getElementById('fechar-form-{{ op.id }}').style.display='none'" 
-                                    class="btn btn-sm btn-danger" style="flex:1;">❌ Cancelar</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            {% endfor %}
-        {% else %}
-        <p class="text-muted">Nenhuma atividade ativa</p>
-        {% endif %}
-    </div>
-    
-    <div class="card">
-        <h3>📋 Histórico Hoje</h3>
+        <h3>{{ ic('history') }} Meus apontamentos de hoje</h3>
         {% if historico %}
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>OP</th><th>Peças</th><th>Refugo</th><th>Status</th></tr></thead>
             <tbody>
             {% for op in historico %}
-            <tr>
-                <td>{{ op.num_op }}</td>
-                <td>{{ op.qtd_boas }}</td>
-                <td>{{ op.refugo or 0 }}</td>
-                <td><span class="badge badge-success">✅ Fechado</span></td>
-            </tr>
+            <tr><td>{{ op.num_op }}</td><td>{{ op.qtd_boas }}</td><td>{{ op.refugo or 0 }}</td><td><span class="badge badge-success">Fechado</span></td></tr>
             {% endfor %}
             </tbody>
-        </table>
+        </table></div>
         {% else %}
         <p class="text-muted">Nenhum registro hoje</p>
-        {% endif %}
-    </div>
-    
-    <div class="card" style="border-top: 4px solid #c62828;">
-        <h3>🚨 Registrar Parada</h3>
-        <form method="POST" action="/operador/parada">
-            <div class="form-group">
-                <label>Máquina</label>
-                <select name="codigo_maquina" required data-testid="parada-maquina">
-                    {% for m in maquinas_disponiveis %}
-                    <option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina == maquina_atual %}selected{% endif %}>{{ m.codigo_maquina }} - {{ m.descricao }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Motivo</label>
-                <select name="motivo" required data-testid="parada-motivo">
-                    <option>Falta de Matéria-Prima</option>
-                    <option>Quebra de Componente</option>
-                    <option>Setup</option>
-                    <option>Manutenção Preventiva</option>
-                    <option>Outro</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-danger" data-testid="btn-disparar-parada">🔴 Disparar Parada (Andon)</button>
-        </form>
-        {% if paradas_ativas %}
-        <h4 style="margin-top:10px; color:#ff9800;">🔧 Paradas Ativas</h4>
-        <table class="table">
-            <thead><tr><th>Máquina</th><th>Motivo</th><th>Início</th><th>Ação</th></tr></thead>
-            <tbody>
-            {% for p in paradas_ativas %}
-            <tr>
-                <td>{{ p.codigo_maquina or '-' }}</td>
-                <td>{{ p.motivo }}</td>
-                <td>{{ p.data_hora_inicio[11:16] if p.data_hora_inicio else '--:--' }}</td>
-                <td>
-                    <form method="POST" action="/operador/retomar_parada/{{ p.id }}" style="display:inline;">
-                        <button type="submit" class="btn btn-sm btn-success">🔧 Retomar</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
         {% endif %}
     </div>
 {% endif %}

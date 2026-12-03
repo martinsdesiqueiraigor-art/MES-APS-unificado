@@ -251,3 +251,18 @@ input, select, textarea { font: inherit; }
 .list-row .info { flex: 1; min-width: 150px; }
 .list-row .info b { color: var(--titulo); }
 .list-row .info small { color: var(--texto-suave); display: block; font-size: 12px; }
+
+[hidden] { display: none !important; }
+
+/* ---------- Terminal do operador ---------- */
+.atividade { border: 1px solid var(--borda); background: var(--card-2); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.atividade-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.crono-grande { font-size: 26px; color: var(--ok); }
+.fechar-form { margin-top: 4px; }
+.card-alerta { border-top: 4px solid var(--perigo); }
+.card-alerta h3 .ic { color: var(--perigo); }
+.anexo-prev { text-align: center; margin-bottom: 10px; }
+.anexo-prev img { max-width: 100%; max-height: 280px; border-radius: 10px; border: 1px solid var(--borda); }
+.anexo-pdf { padding: 22px; background: var(--card-2); border: 1px dashed var(--borda-forte); border-radius: 10px; }
+.anexo-pdf .ic { width: 36px; height: 36px; color: var(--texto-suave); }
+.card h3 .ic { color: var(--destaque); }
