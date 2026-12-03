@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+
+<div class="card"><h3>📊 Relatórios (Fase 3)</h3>
+<form method="GET" action="/supervisor/relatorios" class="filter-row">
+  <input type="date" name="date_from" value="{{ date_from or '' }}" data-testid="filter-date-from">
+  <input type="date" name="date_to" value="{{ date_to or '' }}" data-testid="filter-date-to">
+  <select name="machine" data-testid="filter-machine"><option value="">Todas máquinas</option>
+    {% for m in maquinas %}<option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina==machine %}selected{% endif %}>{{ m.codigo_maquina }} - {{ m.descricao }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm btn-primary" data-testid="btn-filtrar">Filtrar</button>
+  <a class="btn btn-sm btn-success" href="/relatorio/csv/mes" data-testid="btn-export-csv">⬇ CSV</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/oee/xlsx" data-testid="btn-export-oee-xlsx">⬇ OEE XLSX</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/oee/pdf" data-testid="btn-export-oee-pdf">⬇ OEE PDF</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/pareto/xlsx" data-testid="btn-export-pareto-xlsx">⬇ Pareto XLSX</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/pareto/pdf" data-testid="btn-export-pareto-pdf">⬇ Pareto PDF</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/aging/xlsx" data-testid="btn-export-aging-xlsx">⬇ Aging XLSX</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/aging/pdf" data-testid="btn-export-aging-pdf">⬇ Aging PDF</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/produtividade/xlsx" data-testid="btn-export-prod-xlsx">⬇ Prod. XLSX</a>
+  <a class="btn btn-sm btn-secondary" href="/supervisor/export/produtividade/pdf" data-testid="btn-export-prod-pdf">⬇ Prod. PDF</a>
+</form>
+<h4>🎯 OEE por Máquina</h4>
+<canvas id="chartOee" height="120" data-testid="chart-oee"></canvas>
+<table class="rep">
+<tr><th>Máquina</th><th>Disponib.</th><th>Perform.</th><th>Qualidade</th><th>OEE</th></tr>
+{% for r in oee %}<tr>
+  <td>{{ r.maquina }}</td><td>{{ r.availability }}%</td><td>{{ r.performance }}%</td>
+  <td>{{ r.quality }}%</td>
+  <td><div class="bar"><span style="width:{{ r.oee }}%"></span></div><small style="font-family:monospace">{{ r.oee }}%</small></td>
+</tr>{% else %}<tr><td colspan="5" style="text-align:center;color:#78909c;">Sem dados</td></tr>{% endfor %}
+</table>
+<h4 style="margin-top:20px;">⏱️ Pareto de Paradas</h4>
+<canvas id="chartPareto" height="140" data-testid="chart-pareto"></canvas>
+<table class="rep">
+<tr><th>Motivo</th><th>Min. Perdidos</th><th>% Isolado</th><th>% Acumulado</th></tr>
+{% for p in pareto %}<tr>
+  <td>{{ p.motivo }}</td><td>{{ p.minutos }}</td>
+  <td><div class="bar"><span style="width:{{ p.pct }}%"></span></div><small>{{ p.pct }}%</small></td>
+  <td>{{ p.cumulativa }}%</td>
+</tr>{% else %}<tr><td colspan="4" style="text-align:center;color:#78909c;">Sem paradas registradas</td></tr>{% endfor %}
+</table>
+<h4 style="margin-top:20px;">📅 Aging de OPs</h4>
+<canvas id="chartAging" height="140" data-testid="chart-aging"></canvas>
+<table class="rep">
+<tr><th>OP</th><th>Desenho</th><th>Status</th><th>Dias Aberta</th><th>Meta</th><th>Saldo</th><th>%</th></tr>
+{% for a in aging %}<tr>
+  <td>{{ a.num_op }}</td><td>{{ a.numero_desenho }}</td>
+  <td><span class="badge {% if a.overdue %}b-late{% else %}b-ok{% endif %}">{{ a.status_geral }}</span></td>
+  <td style="{% if a.overdue %}color:#ef4444;font-weight:bold;{% endif %}">{{ a.age }}</td>
+  <td>{{ a.meta_total }}</td><td>{{ a.saldo }}</td>
+  <td><div class="bar"><span style="width:{{ a.pct }}%"></span></div></td>
+</tr>{% else %}<tr><td colspan="7" style="text-align:center;color:#78909c;">Sem OPs abertas</td></tr>{% endfor %}
+</table>
+<h4 style="margin-top:20px;">👷 Produtividade por Operador</h4>
+<canvas id="chartProd" height="120" data-testid="chart-prod"></canvas>
+<table class="rep">
+<tr><th>Operador</th><th>Boas</th><th>Refugo</th><th>% Refugo</th><th>Peças/h</th></tr>
+{% for p in produtividade %}<tr>
+  <td>{{ p.nome }}</td><td>{{ p.boas }}</td><td>{{ p.refugo }}</td>
+  <td>{{ p.pct_refugo }}%</td><td>{{ p.pph }}</td>
+</tr>{% else %}<tr><td colspan="5" style="text-align:center;color:#78909c;">Sem dados</td></tr>{% endfor %}
+</table></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function(){
+  var GRID = {color:'rgba(148,163,184,.15)'};
+  var TICKS = {color:'#94a3b8', font:{size:11}};
+  var LEGEND = {labels:{color:'#e2e8f0', font:{size:11}}};
+
+  var oee = {{ oee|tojson }};
+  if(oee.length){
+    new Chart(document.getElementById('chartOee'), {type:'bar',
+      data:{labels:oee.map(function(r){return r.maquina}),
+        datasets:[
+          {label:'Disponibilidade %', data:oee.map(function(r){return r.availability}), backgroundColor:'#4fc3f7'},
+          {label:'Performance %', data:oee.map(function(r){return r.performance}), backgroundColor:'#f59e0b'},
+          {label:'Qualidade %', data:oee.map(function(r){return r.quality}), backgroundColor:'#10b981'},
+          {label:'OEE %', data:oee.map(function(r){return r.oee}), backgroundColor:'#6366f1'}]},
+      options:{plugins:{legend:LEGEND, tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y+'%'}}}},
+        scales:{x:{ticks:TICKS, grid:GRID}, y:{ticks:TICKS, grid:GRID, beginAtZero:true, max:100}}}});
+  }
+
+  var par = {{ pareto|tojson }};
+  if(par.length){
+    new Chart(document.getElementById('chartPareto'), {
+      data:{labels:par.map(function(p){return p.motivo}),
+        datasets:[
+          {type:'bar', label:'Minutos parados', data:par.map(function(p){return p.minutos}), backgroundColor:'#ef4444'},
+          {type:'line', label:'% acumulado', data:par.map(function(p){return p.cumulativa}),
+           borderColor:'#4fc3f7', backgroundColor:'#4fc3f7', tension:0.3, yAxisID:'y1'}]},
+      options:{plugins:{legend:LEGEND}, scales:{
+        x:{ticks:TICKS, grid:GRID},
+        y:{ticks:TICKS, grid:GRID, beginAtZero:true, title:{display:true,text:'min',color:'#94a3b8'}},
+        y1:{position:'right', min:0, max:100, ticks:{color:'#4fc3f7'}, grid:{drawOnChartArea:false}, title:{display:true,text:'% acum.',color:'#4fc3f7'}}}}});
+  }
+
+  var ag = {{ aging|tojson }};
+  if(ag.length){
+    new Chart(document.getElementById('chartAging'), {type:'bar',
+      data:{labels:ag.map(function(a){return a.num_op}),
+        datasets:[{label:'Dias em aberto (vermelho = atrasada)', data:ag.map(function(a){return a.age}),
+          backgroundColor:ag.map(function(a){return a.overdue ? '#ef4444' : '#10b981'})}]},
+      options:{indexAxis:'y', plugins:{legend:{display:false}},
+        scales:{x:{ticks:TICKS, grid:GRID, beginAtZero:true}, y:{ticks:{color:'#e2e8f0', font:{size:10}}, grid:GRID}}}});
+  }
+
+  var pr = {{ produtividade|tojson }};
+  if(pr.length){
+    new Chart(document.getElementById('chartProd'), {type:'bar',
+      data:{labels:pr.map(function(p){return p.nome}),
+        datasets:[
+          {label:'Peças/h', data:pr.map(function(p){return p.pph}), backgroundColor:'#4fc3f7'},
+          {label:'% Refugo', data:pr.map(function(p){return p.pct_refugo}), backgroundColor:'#f59e0b'}]},
+      options:{plugins:{legend:LEGEND}, scales:{x:{ticks:TICKS, grid:GRID}, y:{ticks:TICKS, grid:GRID, beginAtZero:true}}}});
+  }
+})();
+</script>
+{% endblock %}

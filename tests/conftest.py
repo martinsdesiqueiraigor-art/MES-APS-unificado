@@ -28,3 +28,15 @@ def entrar(mes, matricula, senha):
     c = mes.app.test_client()
     c.post("/login", data={"matricula": matricula, "senha": senha, "_csrf_token": csrf(c)})
     return c
+
+def logado(mes, papel):
+    """Cliente logado com o papel pedido e sem troca de senha pendente."""
+    if papel == "admin":
+        mes.query("UPDATE operadores SET must_change_password = 0 WHERE matricula = 'admin'", commit=True)
+        return entrar(mes, "admin", "SenhaForte9")
+    mat = f"t_{papel or 'nulo'}"
+    if not mes.query("SELECT 1 FROM operadores WHERE matricula = ?", (mat,), one=True):
+        mes.query("INSERT INTO operadores (matricula, nome, turno, senha, papel, must_change_password, ativo) "
+                  "VALUES (?, ?, 'Turno A', ?, ?, 0, 1)",
+                  (mat, f"Teste {papel}", mes.gerar_hash_senha("SenhaTeste9"), papel), commit=True)
+    return entrar(mes, mat, "SenhaTeste9")

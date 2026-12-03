@@ -18,7 +18,7 @@ import mimetypes
 from contextlib import closing
 from datetime import datetime, timezone, timedelta
 from functools import wraps
-from flask import Flask, render_template_string, request, redirect, url_for, session, flash, jsonify, send_file, abort
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, send_file, abort
 
 # --- CONFIGURAÇÕES ---
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -115,6 +115,11 @@ def senha_aceitavel(senha, atual=None):
     if atual is not None and senha == atual:
         return "A nova senha deve ser diferente da atual."
     return None
+
+
+def pagina(tela, aba, **ctx):
+    """Renderiza templates/telas/<tela>.html (que estende base.html)."""
+    return render_template(f"telas/{tela}.html", aba=aba, **ctx)
 
 def e_supervisor(papel):
     """Supervisor e Admin têm acesso às áreas de gestão."""
@@ -683,1262 +688,6 @@ def _carregar_dados_demo():
 # TEMPLATES (VERSÃO COMPLETA ATUALIZADA)
 # ============================================
 
-BASE_TEMPLATE = """
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🏭 MES/APS</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { 
-            background: #0a0e17; 
-            color: #e0e0e0; 
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            padding: 10px;
-            min-height: 100vh;
-        }
-        .container { max-width: 480px; margin: 0 auto; }
-        
-        .header {
-            text-align: center;
-            padding: 15px 0;
-            border-bottom: 2px solid #2196F3;
-            margin-bottom: 15px;
-        }
-        .header h2 { color: #fff; font-size: 20px; }
-        .header .sub { color: #78909c; font-size: 12px; }
-        
-        .nav-tabs {
-            display: flex;
-            background: #111927;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 15px;
-            border: 1px solid #1a2a3a;
-        }
-        .nav-tabs a {
-            flex: 1;
-            text-align: center;
-            padding: 10px 5px;
-            text-decoration: none;
-            color: #78909c;
-            font-size: 11px;
-            font-weight: bold;
-        }
-        .nav-tabs a.active {
-            background: #1a3a4a;
-            color: #fff;
-        }
-        
-        .user-bar {
-            background: #1a237e;
-            padding: 10px 15px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .user-bar .name { font-weight: bold; color: #fff; }
-        .user-bar .matricula { color: #90caf9; font-size: 12px; }
-        .user-bar .turno { color: #81c784; font-size: 12px; margin-left: 8px; }
-        .btn-logout {
-            background: #c62828;
-            color: #fff;
-            border: none;
-            padding: 5px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        
-        .card {
-            background: #111927;
-            padding: 15px;
-            border-radius: 10px;
-            border: 1px solid #1a2a3a;
-            margin-bottom: 15px;
-        }
-        .card h3 { 
-            color: #4fc3f7; 
-            font-size: 15px; 
-            margin-bottom: 12px;
-        }
-        .card h4 {
-            color: #78909c;
-            font-size: 13px;
-            margin: 10px 0 8px 0;
-        }
-        
-        .form-group { margin-bottom: 12px; }
-        .form-group label {
-            display: block;
-            font-size: 12px;
-            color: #90caf9;
-            font-weight: bold;
-            margin-bottom: 4px;
-        }
-        .form-group input,
-        .form-group select {
-            width: 100%;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #1a2a3a;
-            background: #0d1b2a;
-            color: #e0e0e0;
-            font-size: 14px;
-        }
-        .form-group input:focus,
-        .form-group select:focus {
-            outline: none;
-            border-color: #2196F3;
-        }
-        
-        .btn {
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            width: 100%;
-        }
-        .btn-success { background: #1b5e20; color: #fff; }
-        .btn-danger { background: #c62828; color: #fff; }
-        .btn-primary { background: #1a3a4a; color: #fff; }
-        .btn-warning { background: #e65100; color: #fff; }
-        .btn-info { background: #01579b; color: #fff; }
-        .btn-secondary { background: #1e3a5f; color: #e3f2fd; text-decoration: none; display: inline-block; border: 1px solid #2c5282; }
-        .btn-sm { padding: 6px 12px; font-size: 12px; width: auto; }
-        .btn-xs { padding: 3px 8px; font-size: 10px; width: auto; }
-        
-        .table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .table th {
-            background: #0d1b2a;
-            color: #78909c;
-            padding: 8px;
-            text-align: left;
-            border-bottom: 1px solid #1a2a3a;
-        }
-        .table td { padding: 8px; border-bottom: 1px solid #1a2a3a; }
-        .table tr:hover { background: #0d1b2a; }
-        
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: bold;
-        }
-        .badge-success { background: #1b5e20; color: #81c784; }
-        .badge-danger { background: #b71c1c; color: #ef9a9a; }
-        .badge-warning { background: #e65100; color: #ffcc80; }
-        .badge-info { background: #01579b; color: #81d4fa; }
-        
-        .alert {
-            padding: 10px 15px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 13px;
-        }
-        .alert-success { background: #1b5e20; color: #81c784; }
-        .alert-danger { background: #b71c1c; color: #ef9a9a; }
-        .alert-warning { background: #e65100; color: #ffcc80; }
-        .alert-info { background: #01579b; color: #81d4fa; }
-        
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-        .flex { display: flex; gap: 10px; flex-wrap: wrap; }
-        .flex-1 { flex: 1; }
-        .text-muted { color: #78909c; font-size: 12px; }
-        .mt-10 { margin-top: 10px; }
-        .mb-10 { margin-bottom: 10px; }
-        
-        .metric-card {
-            background: #0d1b2a;
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-            border: 1px solid #1a2a3a;
-        }
-        .metric-card .value { font-size: 24px; font-weight: bold; color: #4fc3f7; }
-        .metric-card .label { font-size: 11px; color: #78909c; }
-        
-        .progress-bar {
-            background: #0d1b2a;
-            border-radius: 4px;
-            height: 6px;
-            width: 100%;
-            overflow: hidden;
-        }
-        .progress-bar .fill {
-            height: 100%;
-            border-radius: 4px;
-            transition: width 0.5s ease;
-            background: #4fc3f7;
-        }
-        
-        /* Menu Burger */
-        .burger-menu {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.8);
-            z-index: 1000;
-            animation: fadeIn 0.3s ease;
-        }
-        .burger-menu.active { display: block; }
-        .burger-content {
-            background: #111927;
-            width: 280px;
-            height: 100%;
-            padding: 20px;
-            overflow-y: auto;
-            animation: slideIn 0.3s ease;
-        }
-        .burger-content .close-btn {
-            background: none;
-            border: none;
-            color: #78909c;
-            font-size: 24px;
-            cursor: pointer;
-            float: right;
-        }
-        .burger-content h3 {
-            color: #4fc3f7;
-            font-size: 16px;
-            margin: 15px 0 10px 0;
-            border-bottom: 1px solid #1a2a3a;
-            padding-bottom: 5px;
-        }
-        .burger-content a {
-            display: block;
-            padding: 10px 12px;
-            color: #e0e0e0;
-            text-decoration: none;
-            border-radius: 6px;
-            margin-bottom: 2px;
-            font-size: 13px;
-        }
-        .burger-content a:hover {
-            background: #1a2a3a;
-        }
-        .burger-content a .icon { margin-right: 10px; }
-        
-        .burger-toggle {
-            background: none;
-            border: none;
-            color: #fff;
-            font-size: 24px;
-            cursor: pointer;
-            padding: 5px;
-        }
-        
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-        
-        /* Impressão */
-        @media print {
-            body { background: #fff; color: #000; padding: 0; }
-            .container { max-width: 100%; }
-            .header { border-color: #000; }
-            .header h2 { color: #000; }
-            .nav-tabs, .user-bar, .btn, .no-print { display: none !important; }
-            .card { border: 1px solid #000; background: #fff; }
-            .card h3 { color: #000; }
-            .table th { background: #eee; color: #000; }
-            .table td { color: #000; }
-            .badge { border: 1px solid #000; }
-        }
-        
-        @media (max-width: 400px) {
-            .grid-2, .grid-3 { grid-template-columns: 1fr; }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div>
-                    <h2>🏭 MES / APS</h2>
-                    <div class="sub">Sistema de Gestão da Produção</div>
-                </div>
-                {% if aba == 'supervisor' %}
-                <button class="burger-toggle" onclick="toggleMenu()">☰</button>
-                {% endif %}
-            </div>
-        </div>
-        
-        {% if session.get('matricula') %}
-        <div class="user-bar">
-            <div>
-                <span class="name">👤 {{ session.get('nome', 'Operador') }}</span>
-                <span class="matricula">#{{ session.get('matricula', '') }}</span>
-                <span class="turno">{{ session.get('turno', '') }}</span>
-            </div>
-            <form method="POST" action="/logout" style="display:inline;">
-                <button type="submit" class="btn-logout">🚪 Sair</button>
-            </form>
-        </div>
-        {% endif %}
-        
-        {% if session.get('papel') in ('supervisor', 'admin') %}
-        <!-- Menu Burger -->
-        <div class="burger-menu" id="burgerMenu">
-            <div class="burger-content">
-                <button class="close-btn" onclick="toggleMenu()">✕</button>
-                <h2 style="color:#fff;margin-bottom:15px;">🏭 MES/APS</h2>
-                
-                <h3>📦 Cadastros</h3>
-                <a href="/supervisor#operador"><span class="icon">👤</span> Operador</a>
-                <a href="/supervisor#maquina"><span class="icon">🏭</span> Máquina</a>
-                <a href="/supervisor#desenho"><span class="icon">📐</span> Desenho</a>
-                <a href="/supervisor#roteiro"><span class="icon">⚙️</span> Roteiro</a>
-                
-                <h3>📊 Consultas</h3>
-                <a href="/supervisor/consulta"><span class="icon">🔍</span> Consultar OP</a>
-                <a href="/supervisor#operadores"><span class="icon">👥</span> Operadores</a>
-                <a href="/supervisor#maquinas"><span class="icon">🏭</span> Máquinas</a>
-                <a href="/supervisor#desenhos"><span class="icon">📐</span> Desenhos</a>
-                
-                <h3>📈 Relatórios</h3>
-                <a href="/supervisor#relatorios"><span class="icon">📄</span> Exportar CSV</a>
-                <a href="/supervisor#relatorios"><span class="icon">📊</span> Produtividade</a>
-                
-                <h3>💾 Sistema</h3>
-                <a href="/supervisor/backup"><span class="icon">💾</span> Gerenciar Backups</a>
-                
-                <hr style="border-color:#1a2a3a;margin:15px 0;">
-                <a href="/operador" style="color:#4fc3f7;">⬅️ Voltar ao Operador</a>
-                <form method="POST" action="/logout">
-                    <button type="submit" style="color:#ef9a9a;background:none;border:0;padding:8px 0;cursor:pointer;">🚪 Sair</button>
-                </form>
-            </div>
-        </div>
-        {% endif %}
-        
-        <div class="nav-tabs">
-            {% if session.get('papel') != 'pcp' %}<a href="/operador" class="{% if aba == 'operador' %}active{% endif %}">🧑‍🔧 OP</a>{% endif %}
-            {% if session.get('papel') in ('supervisor', 'admin', 'pcp') %}<a href="/pcp" class="{% if aba == 'pcp' %}active{% endif %}" data-testid="nav-pcp">📋 PCP</a>
-            <a href="/pcp/tv" target="_blank" data-testid="nav-tv">📺 TV</a>{% endif %}
-            {% if session.get('papel') in ('supervisor', 'admin') %}
-            <a href="/supervisor" class="{% if aba == 'supervisor' %}active{% endif %}">👮 SUP</a>
-            <a href="/supervisor/fila" class="{% if aba == 'fila' %}active{% endif %}" data-testid="nav-fila">✅ Fila <span id="badge-fila" data-testid="badge-fila" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:bold;animation:softPulse 1.2s ease-in-out infinite;"></span></a>
-            <a href="/supervisor/relatorios" class="{% if aba == 'rel' %}active{% endif %}">📊 Relat.</a>
-            <a href="/supervisor/saude" class="{% if aba == 'saude' %}active{% endif %}">❤️ Saúde</a>
-            <a href="/supervisor/gerenciar" class="{% if aba == 'ger' %}active{% endif %}">⚙️ Gerenciar</a>
-            <a href="/supervisor/historico" class="{% if aba == 'hist' %}active{% endif %}">📚 Histórico</a>
-            {% endif %}
-            <a href="/manual" class="{% if aba == 'manual' %}active{% endif %}">📖 Manual</a>
-        </div>
-        <div id="andon-banner" data-testid="andon-banner" style="display:none;background:#b91c1c;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;animation:softPulse 1.6s ease-in-out infinite;"></div>
-        <style>@keyframes softPulse{0%,100%{opacity:1}50%{opacity:.45}}</style>
-        
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-        
-        {{ conteudo|safe }}
-    </div>
-    
-    <script>
-        function toggleMenu() {
-            document.getElementById('burgerMenu').classList.toggle('active');
-        }
-        
-        // Fechar menu ao clicar fora
-        document.addEventListener('click', function(e) {
-            const menu = document.getElementById('burgerMenu');
-            if (menu && menu.classList.contains('active') && !e.target.closest('.burger-content') && !e.target.closest('.burger-toggle')) {
-                menu.classList.remove('active');
-            }
-        });
-
-        // Cronômetro visível (Fase 2)
-        function updateChronos() {
-            document.querySelectorAll('.crono').forEach(function(el){
-                var s = el.dataset.start;
-                if(!s) return;
-                var iso = s.replace(' ', 'T') + 'Z';
-                var t0 = new Date(iso).getTime();
-                if(isNaN(t0)) return;
-                var diff = Math.max(0, Math.floor((Date.now() - t0)/1000));
-                var h = String(Math.floor(diff/3600)).padStart(2,'0');
-                var m = String(Math.floor((diff%3600)/60)).padStart(2,'0');
-                var sec = String(diff%60).padStart(2,'0');
-                el.textContent = h+':'+m+':'+sec;
-            });
-        }
-        setInterval(updateChronos, 1000);
-        updateChronos();
-
-        // Badge de pendências em tempo real (poll 30s) + alerta sonoro p/ supervisor
-        var isSup = {{ 'true' if (session.get('papel') in ('supervisor', 'admin')) else 'false' }};
-        var lastPend = null;
-        function beepPendencia(){
-            try{
-                var ctx = new (window.AudioContext || window.webkitAudioContext)();
-                var o = ctx.createOscillator(), g = ctx.createGain();
-                o.connect(g); g.connect(ctx.destination);
-                o.type = 'sine'; o.frequency.value = 880;
-                g.gain.setValueAtTime(0.15, ctx.currentTime);
-                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-                o.start(); o.stop(ctx.currentTime + 0.6);
-            }catch(e){}
-        }
-        var lastAndon = null;
-        function renderAndon(lista){
-            var el = document.getElementById('andon-banner');
-            if(!el) return;
-            if(!lista || !lista.length){ el.style.display='none'; el.innerHTML=''; return; }
-            el.innerHTML = '<b>🚨 ANDON — ' + lista.length + ' máquina(s) parada(s)</b>' + lista.map(function(p){
-                return '<div data-testid="andon-item-' + p.id + '" style="margin-top:4px;">🏭 <b>' + (p.maquina || 'Máquina não informada') + '</b> · ' + p.motivo + ' · ' + p.operador + ' · <b>' + p.minutos + ' min</b></div>';
-            }).join('');
-            el.style.display = 'block';
-            var ids = lista.map(function(p){return p.id;});
-            if(lastAndon !== null && ids.some(function(i){return lastAndon.indexOf(i) < 0;})){ beepPendencia(); setTimeout(beepPendencia, 700); }
-            lastAndon = ids;
-        }
-        function updateBadgeFila(){
-            fetch('/pendencias/count').then(function(r){return r.json()})
-            .then(function(j){
-                var b=document.getElementById('badge-fila');
-                if(b){
-                    if(j.count>0){b.textContent=j.count;b.style.display='inline-block';}
-                    else{b.style.display='none';}
-                }
-                if(isSup && lastPend !== null && j.count > lastPend){ beepPendencia(); }
-                lastPend = j.count;
-                if(isSup){ renderAndon(j.andon); }
-            }).catch(function(){});
-        }
-        setInterval(updateBadgeFila, 15000);
-        updateBadgeFila();
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</body>
-</html>
-</body>
-</html>
-"""
-
-LOGIN_TEMPLATE = """
-<div class="card" style="max-width: 350px; margin: 30px auto;">
-    <h3 style="text-align:center;">🔐 Login</h3>
-    <p style="text-align:center; color:#78909c; font-size:12px; margin-bottom:15px;">
-        Digite sua matrícula e senha
-    </p>
-    <form method="POST">
-        <div class="form-group">
-            <label>Matrícula</label>
-            <input type="text" inputmode="numeric" name="matricula" placeholder="Ex: 1024" required>
-        </div>
-        <div class="form-group">
-            <label>Senha</label>
-            <input type="password" name="senha" placeholder="Digite sua senha" required>
-        </div>
-        <button type="submit" class="btn btn-primary">🚀 Entrar</button>
-    </form>
-</div>
-"""
-
-OPERADOR_TEMPLATE = """
-{% if not session.get('matricula') %}
-    {{ login|safe }}
-{% else %}
-    <div class="grid-3">
-        <div class="metric-card">
-            <div class="value">{{ ativas|length }}</div>
-            <div class="label">🔄 Ativas</div>
-        </div>
-        <div class="metric-card" data-testid="meu-boas-hoje">
-            <div class="value" style="color:#81c784;">{{ meu.boas }}</div>
-            <div class="label">✅ Peças boas hoje</div>
-        </div>
-        <div class="metric-card" data-testid="meu-refugo-hoje">
-            <div class="value" style="color:{{ '#ef9a9a' if meu.refugo else '#ffcc80' }};">{{ meu.refugo }}</div>
-            <div class="label">♻️ Refugo hoje · {{ meu.qualidade }}% qualidade</div>
-        </div>
-    </div>
-    
-    <div class="card">
-        <h3>▶️ Iniciar Produção</h3>
-        <form method="POST" action="/operador/iniciar">
-            <div class="form-group">
-                <label>OP e Etapa</label>
-                <select name="op_etapa" required>
-                    {% for op in ops_disponiveis %}
-                    <option value="{{ op.num_op }}|{{ op.numero_etapa }}">
-                        {{ op.num_op }} - Etapa {{ op.numero_etapa }} ({{ op.descricao_etapa }})
-                        Saldo: {{ op.saldo_residual }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Máquina</label>
-                <select name="codigo_maquina" required>
-                    {% for maq in maquinas_disponiveis %}
-                    <option value="{{ maq.codigo_maquina }}">
-                        {{ maq.codigo_maquina }} - {{ maq.descricao }}
-                    </option>
-                    {% endfor %}
-                </select>
-            </div>
-            <button type="submit" class="btn btn-success">▶️ Iniciar</button>
-        </form>
-    </div>
-    
-    <div class="card">
-        <h3>📎 Desenho da OP</h3>
-        {% if anexos %}
-        <div class="form-group">
-            <label>Desenho técnico (PDF/imagem)</label>
-            <select id="sel-anexo" data-testid="select-anexo-op" onchange="updAnexo()">
-                {% for a in anexos %}
-                <option value="/anexo/{{ a.num_op }}" data-img="{{ '1' if (a.content_type or '').startswith('image/') else '' }}">OP {{ a.num_op }} — {{ a.nome_arquivo }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div id="anexo-preview" style="text-align:center;margin-bottom:10px;">
-            <img id="anexo-img" src="/anexo/{{ anexos[0].num_op }}" alt="Prévia do desenho" data-testid="img-preview-desenho"
-                 style="max-width:100%;max-height:280px;border-radius:8px;border:1px solid #1a2a3a;display:{{ 'block' if (anexos[0].content_type or '').startswith('image/') else 'none' }};">
-            <div id="anexo-pdf" style="display:{{ 'none' if (anexos[0].content_type or '').startswith('image/') else 'block' }};padding:24px;background:#0d1b2a;border-radius:8px;border:1px solid #1a2a3a;">
-                <span style="font-size:36px;">📄</span>
-                <div style="font-size:11px;color:#78909c;margin-top:6px;">Documento PDF — use o botão abaixo para abrir</div>
-            </div>
-        </div>
-        <a class="btn btn-primary touch-btn" id="btn-ver-anexo" data-testid="btn-ver-anexo" href="/anexo/{{ anexos[0].num_op }}" target="_blank">👁️ Abrir em nova aba / ampliar</a>
-        <script>
-        function updAnexo(){
-            var sel = document.getElementById('sel-anexo');
-            if(!sel || !sel.options[sel.selectedIndex]) return;
-            var opt = sel.options[sel.selectedIndex];
-            var isImg = opt.dataset.img === '1';
-            var img = document.getElementById('anexo-img');
-            var pdf = document.getElementById('anexo-pdf');
-            img.style.display = isImg ? 'block' : 'none';
-            pdf.style.display = isImg ? 'none' : 'block';
-            if(isImg) img.src = sel.value;
-            document.getElementById('btn-ver-anexo').href = sel.value;
-        }
-        updAnexo();
-        </script>
-        {% else %}
-        <p style="font-size:12px;color:#78909c;">Nenhum desenho anexado ainda. O supervisor pode anexar em ⚙️ Gerenciar → 📎 Anexos.</p>
-        {% endif %}
-    </div>
-
-    <div class="card">
-        <h3>🔄 Atividades Ativas</h3>
-        {% if ativas %}
-            {% for op in ativas %}
-            <div style="background:#0d1b2a;padding:10px;border-radius:6px;margin-bottom:8px;border:1px solid #1a2a3a;">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                        <strong>{{ op.num_op }}</strong> - Etapa {{ op.numero_etapa }}
-                        <div style="font-size:11px;color:#78909c;">Máquina: {{ op.codigo_maquina }}</div>
-                        <div style="font-size:11px;color:#78909c;">Início: {{ op.data_hora_inicio[11:16] if op.data_hora_inicio else '--:--' }}</div>
-                        <div style="margin-top:6px;font-family:'Courier New',monospace;font-size:22px;font-weight:bold;color:#10B981;text-shadow:0 0 8px rgba(16,185,129,.4);" class="crono" data-start="{{ op.data_hora_inicio }}">00:00:00</div>
-                    </div>
-                    <button data-testid="btn-abrir-fechar-{{ op.id }}" onclick="document.getElementById('fechar-form-{{ op.id }}').style.display='block'" 
-                            class="btn btn-sm btn-primary">📦 Fechar</button>
-                </div>
-                
-                <div id="fechar-form-{{ op.id }}" style="display:none;margin-top:10px;background:#0a0e17;padding:10px;border-radius:6px;">
-                    <form method="POST" action="/operador/fechar">
-                        <input type="hidden" name="id" value="{{ op.id }}">
-                        <div class="grid-2">
-                            <div class="form-group">
-                                <label>✅ Peças Boas</label>
-                                <input type="number" name="qtd_boas" required min="0" placeholder="Qtde" value="">
-                            </div>
-                            <div class="form-group">
-                                <label>❌ Refugo</label>
-                                <input type="number" name="refugo" value="0" min="0" placeholder="0">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label style="font-size:11px;color:#f59e0b;">📝 Justificativa (obrigatória se refugo > saldo)</label>
-                            <textarea name="justificativa_sucata" rows="2" placeholder="Ex: Material fora de tolerância recebido do fornecedor" style="width:100%;background:#0d1b2a;color:#fff;border:1px solid #1a2a3a;padding:8px;border-radius:4px;font-size:12px;"></textarea>
-                        </div>
-                        <div style="display:flex;gap:6px;margin-top:6px;">
-                            <button type="submit" class="btn btn-sm btn-success" style="flex:1;">✅ Confirmar</button>
-                            <button type="button" onclick="document.getElementById('fechar-form-{{ op.id }}').style.display='none'" 
-                                    class="btn btn-sm btn-danger" style="flex:1;">❌ Cancelar</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            {% endfor %}
-        {% else %}
-        <p class="text-muted">Nenhuma atividade ativa</p>
-        {% endif %}
-    </div>
-    
-    <div class="card">
-        <h3>📋 Histórico Hoje</h3>
-        {% if historico %}
-        <table class="table">
-            <thead><tr><th>OP</th><th>Peças</th><th>Refugo</th><th>Status</th></tr></thead>
-            <tbody>
-            {% for op in historico %}
-            <tr>
-                <td>{{ op.num_op }}</td>
-                <td>{{ op.qtd_boas }}</td>
-                <td>{{ op.refugo or 0 }}</td>
-                <td><span class="badge badge-success">✅ Fechado</span></td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        {% else %}
-        <p class="text-muted">Nenhum registro hoje</p>
-        {% endif %}
-    </div>
-    
-    <div class="card" style="border-top: 4px solid #c62828;">
-        <h3>🚨 Registrar Parada</h3>
-        <form method="POST" action="/operador/parada">
-            <div class="form-group">
-                <label>Máquina</label>
-                <select name="codigo_maquina" required data-testid="parada-maquina">
-                    {% for m in maquinas_disponiveis %}
-                    <option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina == maquina_atual %}selected{% endif %}>{{ m.codigo_maquina }} - {{ m.descricao }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Motivo</label>
-                <select name="motivo" required data-testid="parada-motivo">
-                    <option>Falta de Matéria-Prima</option>
-                    <option>Quebra de Componente</option>
-                    <option>Setup</option>
-                    <option>Manutenção Preventiva</option>
-                    <option>Outro</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-danger" data-testid="btn-disparar-parada">🔴 Disparar Parada (Andon)</button>
-        </form>
-        {% if paradas_ativas %}
-        <h4 style="margin-top:10px; color:#ff9800;">🔧 Paradas Ativas</h4>
-        <table class="table">
-            <thead><tr><th>Máquina</th><th>Motivo</th><th>Início</th><th>Ação</th></tr></thead>
-            <tbody>
-            {% for p in paradas_ativas %}
-            <tr>
-                <td>{{ p.codigo_maquina or '-' }}</td>
-                <td>{{ p.motivo }}</td>
-                <td>{{ p.data_hora_inicio[11:16] if p.data_hora_inicio else '--:--' }}</td>
-                <td>
-                    <form method="POST" action="/operador/retomar_parada/{{ p.id }}" style="display:inline;">
-                        <button type="submit" class="btn btn-sm btn-success">🔧 Retomar</button>
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        {% endif %}
-    </div>
-{% endif %}
-"""
-
-PCP_TEMPLATE = """
-<div class="card">
-    <h3>📋 Programar Nova OP</h3>
-    <form method="POST" action="/pcp/nova">
-        <div class="form-group">
-            <label>Código da OP</label>
-            <input type="text" name="num_op" placeholder="Ex: OP-010" required>
-        </div>
-        <div class="form-group">
-            <label>Desenho</label>
-            <select name="numero_desenho" required>
-                {% for d in desenhos %}
-                <option value="{{ d.numero_desenho }}">{{ d.numero_desenho }} - {{ d.nome_peca }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Meta Total</label>
-            <input type="number" name="meta_total" required min="1">
-        </div>
-        <div class="form-group">
-            <label>Data prometida ao cliente (opcional)</label>
-            <input type="date" name="data_prometida" data-testid="pcp-nova-data-prometida">
-        </div>
-        <button type="submit" class="btn btn-primary">⚡ CRIAR OP</button>
-    </form>
-</div>
-
-<div class="card">
-    <h3>📊 OPs em Andamento</h3>
-    {% if ops %}
-    <div style="overflow-x:auto;">
-    <table class="table">
-        <thead><tr><th>OP</th><th>Meta</th><th>Fases</th><th>Progresso</th><th>Previsão</th><th>Ações</th></tr></thead>
-        <tbody>
-        {% for op in ops %}
-        <tr>
-            <td><strong>{{ op.num_op }}</strong></td>
-            <td>{{ op.meta_total }}</td>
-            <td data-testid="pcp-fases-{{ op.num_op }}">
-                {% set an = analise_por_op.get(op.num_op) %}
-                {% for f in an.fases %}
-                <span data-testid="pcp-fase-chip-{{ op.num_op }}-{{ f.numero_etapa }}" title="Etapa {{ f.numero_etapa }} - {{ f.descricao_etapa }}: {{ 'PARADA há ' ~ f.horas_sem ~ 'h' if f.parada else f.estado }}" style="display:inline-block;padding:2px 6px;margin:1px;border-radius:4px;font-size:10px;font-weight:700;background:{{ '#b91c1c' if f.parada else ('#065f46' if f.estado == 'Concluída' else ('#b45309' if f.estado == 'Em produção' else '#1e293b')) }};color:#fff;">{% if f.parada %}🛑 {% endif %}{{ f.numero_etapa }} {{ f.descricao_etapa[:10] }}</span>
-                {% endfor %}
-            </td>
-            <td>
-                {% set nf = an.fases|length %}
-                {% set progresso = ((op.meta_total * nf - op.saldo_total) / (op.meta_total * nf) * 100)|round(1) if op.meta_total > 0 and nf > 0 else 0 %}
-                <div class="progress-bar">
-                    <div class="fill" style="width:{{ progresso if progresso >= 0 else 0 }}%; background:{% if progresso >= 100 %}#4CAF50{% elif progresso >= 50 %}#FF9800{% else %}#2196F3{% endif %};"></div>
-                </div>
-                <span style="font-size:10px;color:#78909c;" data-testid="pcp-progresso-{{ op.num_op }}">{{ progresso if progresso >= 0 else 0 }}%</span>
-            </td>
-            <td data-testid="pcp-previsao-{{ op.num_op }}" style="font-size:11px;">
-                {% if an.previsao %}<b style="color:{{ '#ef4444' if an.atrasada else '#4fc3f7' }};">{{ an.previsao.strftime('%d/%m %H:%M') }}</b><br><span style="color:#78909c;font-size:10px;">{{ an.horas_restantes }}h máq.</span>{% else %}<span style="color:#78909c;">—</span>{% endif %}
-                {% if an.data_prometida %}<br><span data-testid="pcp-prometida-{{ op.num_op }}" style="font-size:10px;{{ 'color:#fff;background:#b91c1c;padding:1px 4px;border-radius:3px;font-weight:700;' if an.atrasada else 'color:#a7f3d0;' }}">{{ '⚠ ATRASO · ' if an.atrasada else '' }}prom. {{ an.data_prometida.strftime('%d/%m') }}</span>{% endif %}
-            </td>
-            <td>
-                <a href="/pcp/acompanhar/{{ op.num_op }}" data-testid="pcp-acompanhar-{{ op.num_op }}" class="btn btn-sm btn-primary" style="display:inline-block;width:auto;padding:3px 8px;text-decoration:none;">🎯 Fases</a>
-                <a href="/pcp/imprimir/{{ op.num_op }}" target="_blank" class="btn btn-sm btn-info" style="display:inline-block;width:auto;padding:3px 8px;text-decoration:none;">🖨️</a>
-            </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    </div>
-    {% else %}
-    <p class="text-muted">Nenhuma OP em andamento</p>
-    {% endif %}
-</div>
-
-<div class="card" data-testid="pcp-carga-maquinas">
-    <h3>🏭 Carga por Máquina (próximos {{ dias_semana }} dias úteis)</h3>
-    <p style="font-size:11px;color:#78909c;margin-bottom:8px;">Horas programadas (saldo das fases abertas × tempo de ciclo) ÷ capacidade de {{ capacidade }}h ({{ horas_dia }}h/dia).</p>
-    {% for c in carga %}
-    <div data-testid="carga-{{ c.maquina }}" style="margin-bottom:8px;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;"><span><b>{{ c.maquina }}</b> {{ c.descricao }}</span><span style="color:{{ '#ef4444' if c.pct > 100 else ('#f59e0b' if c.pct > 80 else '#10b981') }};font-weight:700;">{{ c.horas }}h · {{ c.pct }}%{% if c.pct > 100 %} ⚠ GARGALO{% endif %}</span></div>
-        <div class="progress-bar"><div class="fill" style="width:{{ [c.pct, 100]|min }}%;background:{{ '#ef4444' if c.pct > 100 else ('#f59e0b' if c.pct > 80 else '#10b981') }};"></div></div>
-    </div>
-    {% else %}<p class="text-muted">Sem carga programada</p>{% endfor %}
-</div>
-"""
-
-CONSULTA_TEMPLATE = """
-<div class="card">
-    <h3>🔍 Consultar Ordem de Produção</h3>
-    <form method="POST" action="/supervisor/consulta/buscar">
-        <div class="form-group">
-            <label>Número da OP</label>
-            <select name="num_op" required>
-                <option value="">-- Selecione --</option>
-                {% for op in ops %}
-                <option value="{{ op.num_op }}">{{ op.num_op }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <button type="submit" class="btn btn-primary">🔍 Buscar</button>
-    </form>
-</div>
-
-{% if op_detalhes %}
-<div class="card" style="border-top: 4px solid #4fc3f7;">
-    <h3>📋 Informações da OP</h3>
-    <div class="grid-2">
-        <div><strong>OP:</strong> {{ op_detalhes.num_op }}</div>
-        <div><strong>Desenho:</strong> {{ op_detalhes.numero_desenho }} - {{ op_detalhes.nome_peca }}</div>
-        <div><strong>Meta:</strong> {{ op_detalhes.meta_total }} peças</div>
-        <div><strong>Status:</strong> <span class="badge {% if op_detalhes.status_geral == 'Concluída' %}badge-success{% else %}badge-warning{% endif %}">{{ op_detalhes.status_geral }}</span></div>
-        <div><strong>Data Criação:</strong> {{ op_detalhes.data_criacao }}</div>
-        <div><strong>Progresso:</strong> {{ progresso }}%</div>
-    </div>
-</div>
-
-<div class="card">
-    <h3>📊 Apontamentos da OP</h3>
-    {% if apontamentos %}
-    <table class="table">
-        <thead><tr><th>Data</th><th>Operador</th><th>Etapa</th><th>Peças</th><th>Refugo</th><th>Máquina</th></tr></thead>
-        <tbody>
-        {% for a in apontamentos %}
-        <tr>
-            <td>{{ a.data_hora_inicio[8:10] }}/{{ a.data_hora_inicio[5:7] }}/{{ a.data_hora_inicio[0:4] }}</td>
-            <td>{{ a.operador_nome or a.operador }}</td>
-            <td>Etapa {{ a.numero_etapa }}</td>
-            <td><strong>{{ a.qtd_boas }}</strong></td>
-            <td>{{ a.refugo or 0 }}</td>
-            <td>{{ a.codigo_maquina }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    <div class="grid-2" style="margin-top:10px;">
-        <div class="metric-card">
-            <div class="value" style="color:#81c784;">{{ total_apontamentos|sum(attribute='qtd_boas') }}</div>
-            <div class="label">Total Produzido</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#ef9a9a;">{{ total_apontamentos|sum(attribute='refugo') }}</div>
-            <div class="label">Total Refugo</div>
-        </div>
-    </div>
-    {% else %}
-    <p class="text-muted">Nenhum apontamento registrado para esta OP</p>
-    {% endif %}
-    
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/pcp/imprimir/{{ op_detalhes.num_op }}" target="_blank" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">🖨️ Imprimir OP</a>
-        <a href="/relatorio/csv/op/{{ op_detalhes.num_op }}" class="btn btn-sm btn-primary" style="flex:1;text-align:center;text-decoration:none;">📥 Exportar CSV</a>
-    </div>
-</div>
-{% endif %}
-"""
-
-BACKUP_TEMPLATE = """
-<div class="card" style="border-top: 4px solid #4CAF50;">
-    <h3>💾 Gerenciar Backups</h3>
-    
-    <div style="margin-bottom:15px;">
-        <form method="POST" action="/supervisor/backup/criar" style="display:inline-block;width:100%;">
-            <button type="submit" class="btn btn-success">📦 Criar Backup Agora</button>
-        </form>
-    </div>
-    
-    <h4>📂 Backups Disponíveis</h4>
-    {% if backups %}
-    <table class="table">
-        <thead><tr><th>Arquivo</th><th>Data</th><th>Ações</th></tr></thead>
-        <tbody>
-        {% for b in backups %}
-        <tr>
-            <td>{{ b }}</td>
-            <td>{{ b[10:12] }}/{{ b[8:10] }}/{{ b[0:4] }} {{ b[13:15] }}:{{ b[15:17] }}</td>
-            <td>
-                <form method="POST" action="/supervisor/backup/restaurar/{{ b }}" style="display:inline;" onsubmit="return confirm('Restaurar backup {{ b }}? Os dados atuais serão substituídos.');">
-                    <button type="submit" class="btn btn-sm btn-warning">🔄 Restaurar</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p class="text-muted">Nenhum backup disponível</p>
-    {% endif %}
-</div>
-"""
-
-IMPRESSAO_TEMPLATE = """
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Ordem de Produção - {{ op.num_op }}</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { 
-            font-family: 'Courier New', monospace;
-            background: #fff;
-            color: #000;
-            padding: 40px;
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 20px; margin-bottom: 30px; }
-        .header h1 { font-size: 24px; }
-        .header .sub { font-size: 14px; color: #666; }
-        
-        .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 30px; }
-        .info .label { font-weight: bold; }
-        
-        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-        th, td { padding: 8px 12px; text-align: left; border: 1px solid #000; }
-        th { background: #f0f0f0; font-weight: bold; }
-        
-        .footer { margin-top: 40px; border-top: 2px solid #000; padding-top: 20px; text-align: center; }
-        .assinatura { margin-top: 30px; }
-        .assinatura .line { border-top: 1px solid #000; width: 300px; margin: 5px auto; }
-        
-        .no-print { display: none; }
-        @media print { .no-print { display: none; } }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>🏭 MES / APS</h1>
-        <div class="sub">ORDEM DE PRODUÇÃO</div>
-    </div>
-    
-    <div class="info">
-        <div><span class="label">OP:</span> {{ op.num_op }}</div>
-        <div><span class="label">Desenho:</span> {{ op.numero_desenho }} - {{ op.nome_peca }}</div>
-        <div><span class="label">Quantidade:</span> {{ op.meta_total }} peças</div>
-        <div><span class="label">Status:</span> {{ op.status_geral }}</div>
-        <div><span class="label">Data Criação:</span> {{ op.data_criacao }}</div>
-        <div><span class="label">Progresso:</span> {{ progresso }}%</div>
-    </div>
-    
-    <h3>📋 ROTEIRO DE FABRICAÇÃO</h3>
-    <table>
-        <thead>
-            <tr>
-                <th>Etapa</th>
-                <th>Operação</th>
-                <th>Máquina</th>
-                <th>Tempo (min)</th>
-                <th>Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for e in etapas %}
-            <tr>
-                <td>{{ e.numero_etapa }}</td>
-                <td>{{ e.descricao_etapa }}</td>
-                <td>{{ e.codigo_maquina_padrao or '-' }}</td>
-                <td>{{ e.tempo_ciclo_minutos or '-' }}</td>
-                <td>
-                    {% if e.status_execucao == 'Concluída' %}✅ Concluída
-                    {% elif e.status_execucao == 'Em Execução' %}🔄 Em Execução
-                    {% else %}⏳ Pendente{% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    
-    <div style="margin-top:20px;">
-        <strong>Total de Operações:</strong> {{ etapas|length }}<br>
-        <strong>Tempo Total Estimado:</strong> {{ tempo_total }} minutos
-    </div>
-    
-    <div class="footer">
-        <div class="assinatura">
-            <div class="line"></div>
-            <div style="font-size:12px;color:#666;">Assinatura do Supervisor</div>
-        </div>
-        <div style="margin-top:20px;font-size:12px;color:#666;">
-            Documento gerado em {{ data_atual }}
-        </div>
-    </div>
-    
-    <div class="no-print" style="margin-top:30px;text-align:center;">
-        <button onclick="window.print()" style="padding:10px 30px;font-size:16px;cursor:pointer;">🖨️ Imprimir</button>
-        <button onclick="window.close()" style="padding:10px 30px;font-size:16px;cursor:pointer;margin-left:10px;">✕ Fechar</button>
-    </div>
-</body>
-</html>
-"""
-
-ROTEIRO_GESTAO_TEMPLATE = """
-<div class="card" style="border-top: 4px solid #ff9800;">
-    <h3>⚙️ Gerenciar Roteiros</h3>
-    
-    <form method="GET" action="/supervisor/roteiro/gerenciar">
-        <div class="form-group">
-            <label>Filtrar por Desenho</label>
-            <select name="numero_desenho" onchange="this.form.submit()">
-                <option value="">-- Todos --</option>
-                {% for d in desenhos %}
-                <option value="{{ d.numero_desenho }}" {% if filtro == d.numero_desenho %}selected{% endif %}>
-                    {{ d.numero_desenho }} - {{ d.nome_peca }}
-                </option>
-                {% endfor %}
-            </select>
-        </div>
-    </form>
-    
-    {% if roteiros_filtrados %}
-    <table class="table">
-        <thead><tr><th>Desenho</th><th>Etapa</th><th>Descrição</th><th>Máquina</th><th>Tempo</th><th>Ações</th></tr></thead>
-        <tbody>
-        {% for r in roteiros_filtrados %}
-        <tr>
-            <td>{{ r.numero_desenho }}</td>
-            <td>{{ r.numero_etapa }}</td>
-            <td>{{ r.descricao_etapa }}</td>
-            <td>{{ r.codigo_maquina_padrao }}</td>
-            <td>{{ r.tempo_ciclo_minutos }} min</td>
-            <td>
-                <button onclick="editarRoteiro({{ r.id }})" class="btn btn-sm btn-warning">✏️</button>
-                <form method="POST" action="/supervisor/roteiro/excluir/{{ r.id }}" style="display:inline;" onsubmit="return confirm('Excluir esta etapa?')">
-                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p class="text-muted">Nenhum roteiro encontrado</p>
-    {% endif %}
-</div>
-
-<!-- Modal Edição -->
-<div id="modalEditar" class="modal-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:1000;justify-content:center;align-items:center;">
-    <div class="modal" style="background:#111927;padding:20px;border-radius:10px;max-width:400px;width:90%;">
-        <h3 style="color:#4fc3f7;">✏️ Editar Etapa</h3>
-        <form id="formEditarRoteiro" method="POST">
-            <input type="hidden" name="id" id="edit_id">
-            <div class="form-group">
-                <label>Descrição</label>
-                <input type="text" name="descricao_etapa" id="edit_descricao" required>
-            </div>
-            <div class="form-group">
-                <label>Máquina</label>
-                <input type="text" name="codigo_maquina_padrao" id="edit_maquina" required>
-            </div>
-            <div class="form-group">
-                <label>Tempo (min)</label>
-                <input type="number" step="0.1" name="tempo_ciclo_minutos" id="edit_tempo" required>
-            </div>
-            <div style="display:flex;gap:10px;margin-top:10px;">
-                <button type="submit" class="btn btn-success" style="flex:1;">💾 Salvar</button>
-                <button type="button" onclick="fecharModalEditar()" class="btn btn-danger" style="flex:1;">❌ Cancelar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script>
-function editarRoteiro(id) {
-    // Buscar dados via fetch
-    fetch('/supervisor/api/roteiro/' + id)
-        .then(response => response.json())
-        .then(data => {
-            document.getElementById('edit_id').value = data.id;
-            document.getElementById('edit_descricao').value = data.descricao_etapa;
-            document.getElementById('edit_maquina').value = data.codigo_maquina_padrao;
-            document.getElementById('edit_tempo').value = data.tempo_ciclo_minutos;
-            document.getElementById('formEditarRoteiro').action = '/supervisor/roteiro/editar/' + data.id;
-            document.getElementById('modalEditar').style.display = 'flex';
-        });
-}
-
-function fecharModalEditar() {
-    document.getElementById('modalEditar').style.display = 'none';
-}
-
-// Fechar modal clicando fora
-document.addEventListener('click', function(e) {
-    if (e.target.classList.contains('modal-overlay')) {
-        e.target.style.display = 'none';
-    }
-});
-</script>
-"""
-
-SUPERVISOR_TEMPLATE = """
-<!-- PAINEL -->
-<div class="card" style="border-top: 4px solid #2196F3;">
-    <h3>👮 Painel do Supervisor</h3>
-    <div class="grid-2">
-        <div class="metric-card">
-            <div class="value" style="color:#90caf9;">{{ total_operadores }}</div>
-            <div class="label">Operadores</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#81c784;">{{ total_maquinas }}</div>
-            <div class="label">Máquinas</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#ffcc80;">{{ total_ops }}</div>
-            <div class="label">OPs Ativas</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#ef9a9a;">{{ total_apontamentos }}</div>
-            <div class="label">Apontamentos Hoje</div>
-        </div>
-    </div>
-</div>
-
-<!-- 1. CADASTRAR OPERADOR -->
-<div class="card" id="operador">
-    <h3>📦 Cadastrar Operador</h3>
-    <form method="POST" action="/supervisor/operador">
-        <div class="flex">
-            <div class="flex-1">
-                <div class="form-group"><label>Matrícula</label><input type="text" name="matricula" required></div>
-            </div>
-            <div class="flex-1">
-                <div class="form-group"><label>Nome</label><input type="text" name="nome" required></div>
-            </div>
-        </div>
-        <div class="form-group">
-            <label>Turno</label>
-            <select name="turno">
-                <option>Turno A</option>
-                <option>Turno B</option>
-                <option>Turno C</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label>Senha</label>
-            <input type="password" name="senha" placeholder="Senha inicial (mín. 6)" minlength="6" required autocomplete="new-password">
-        </div>
-        <button type="submit" class="btn btn-primary">➕ Cadastrar</button>
-    </form>
-</div>
-
-<!-- 2. CADASTRAR MÁQUINA -->
-<div class="card" id="maquina">
-    <h3>🏭 Cadastrar Máquina</h3>
-    <form method="POST" action="/supervisor/maquina">
-        <div class="flex">
-            <div class="flex-1">
-                <div class="form-group"><label>Código</label><input type="text" name="codigo_maquina" required></div>
-            </div>
-            <div class="flex-1">
-                <div class="form-group"><label>Descrição</label><input type="text" name="descricao" required></div>
-            </div>
-        </div>
-        <button type="submit" class="btn btn-primary">➕ Cadastrar</button>
-    </form>
-</div>
-
-<!-- 3. CADASTRAR DESENHO -->
-<div class="card" id="desenho" style="border-top: 4px solid #4fc3f7;">
-    <h3>📐 Cadastrar Desenho</h3>
-    <form method="POST" action="/supervisor/desenho">
-        <div class="flex">
-            <div class="flex-1">
-                <div class="form-group"><label>Número do Desenho</label><input type="text" name="numero_desenho" placeholder="Ex: 006" required></div>
-            </div>
-            <div class="flex-1">
-                <div class="form-group"><label>Nome da Peça</label><input type="text" name="nome_peca" placeholder="Ex: Suporte" required></div>
-            </div>
-        </div>
-        <button type="submit" class="btn btn-primary">➕ Cadastrar Desenho</button>
-    </form>
-</div>
-
-<!-- 4. CADASTRAR ROTEIRO -->
-<div class="card" id="roteiro" style="border-top: 4px solid #ff9800;">
-    <h3>⚙️ Adicionar Etapa ao Roteiro</h3>
-    <form method="POST" action="/supervisor/roteiro/adicionar">
-        <div class="form-group">
-            <label>Desenho</label>
-            <select name="numero_desenho" required>
-                {% for d in desenhos %}
-                <option value="{{ d.numero_desenho }}">{{ d.numero_desenho }} - {{ d.nome_peca }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="flex">
-            <div class="flex-1">
-                <div class="form-group"><label>Nº da Etapa</label><input type="number" name="numero_etapa" placeholder="10" required></div>
-            </div>
-            <div class="flex-1">
-                <div class="form-group"><label>Descrição</label><input type="text" name="descricao_etapa" placeholder="Ex: Corte" required></div>
-            </div>
-        </div>
-        <div class="flex">
-            <div class="flex-1">
-                <div class="form-group"><label>Máquina Padrão</label><input type="text" name="codigo_maquina_padrao" placeholder="Ex: SR-01" required></div>
-            </div>
-            <div class="flex-1">
-                <div class="form-group"><label>Tempo (min/pç)</label><input type="number" step="0.1" name="tempo_ciclo_minutos" placeholder="1.5" required></div>
-            </div>
-        </div>
-        <button type="submit" class="btn btn-primary">➕ Adicionar Etapa</button>
-    </form>
-    
-    <div style="margin-top:12px;">
-        <a href="/supervisor/roteiro/gerenciar" class="btn btn-sm btn-info" style="text-align:center;text-decoration:none;display:block;">⚙️ Gerenciar Roteiros</a>
-    </div>
-</div>
-
-<!-- 5. LISTA DE OPERADORES -->
-<div class="card" id="operadores">
-    <h3>👥 Lista de Operadores</h3>
-    <table class="table">
-        <thead><tr><th>Matrícula</th><th>Nome</th><th>Turno</th></tr></thead>
-        <tbody>
-        {% for op in operadores %}
-        <tr>
-            <td>{{ op.matricula }}</td>
-            <td>{{ op.nome }}</td>
-            <td>{{ op.turno }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</div>
-
-<!-- 6. LISTA DE MÁQUINAS -->
-<div class="card" id="maquinas">
-    <h3>🏭 Lista de Máquinas</h3>
-    <table class="table">
-        <thead><tr><th>Código</th><th>Descrição</th><th>Status</th></tr></thead>
-        <tbody>
-        {% for m in maquinas %}
-        <tr>
-            <td>{{ m.codigo_maquina }}</td>
-            <td>{{ m.descricao }}</td>
-            <td><span class="badge {% if m.status_operacional == 'Ativa' %}badge-success{% else %}badge-danger{% endif %}">{{ m.status_operacional }}</span></td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</div>
-
-<!-- 7. LISTA DE DESENHOS -->
-<div class="card" id="desenhos">
-    <h3>📐 Lista de Desenhos</h3>
-    <table class="table">
-        <thead><tr><th>Número</th><th>Nome da Peça</th></tr></thead>
-        <tbody>
-        {% for d in desenhos %}
-        <tr>
-            <td>{{ d.numero_desenho }}</td>
-            <td>{{ d.nome_peca }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</div>
-
-<!-- 8. RELATÓRIOS -->
-<div class="card" id="relatorios" style="border-top: 4px solid #4CAF50;">
-    <h3>📊 Relatórios</h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/relatorio/csv/dia" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">📄 Hoje</a>
-        <a href="/relatorio/csv/semana" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">📄 Semana</a>
-        <a href="/relatorio/csv/mes" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">📄 Mês</a>
-    </div>
-    
-    <h4 style="margin-top:12px;">📈 Produtividade por Operador</h4>
-    <table class="table">
-        <thead><tr><th>Operador</th><th>Peças</th><th>Refugo</th></tr></thead>
-        <tbody>
-        {% if relatorio_dados %}
-            {% for r in relatorio_dados %}
-            <tr>
-                <td>{{ r.operador_nome or r.operador or 'Desconhecido' }}</td>
-                <td><strong>{{ r.total_produzido or 0 }}</strong></td>
-                <td><span class="badge badge-warning">{{ r.total_refugo or 0 }}</span></td>
-            </tr>
-            {% endfor %}
-        {% else %}
-            <tr><td colspan="3" class="text-muted" style="text-align:center;">Nenhum dado disponível</td></tr>
-        {% endif %}
-        </tbody>
-    </table>
-</div>
-"""
 
 # ============================================
 # ROTAS - AUTENTICAÇÃO
@@ -1978,7 +727,7 @@ def login():
         flash('Matrícula ou senha inválida.', 'danger')
         return redirect(url_for('login'))
 
-    return render_template_string(BASE_TEMPLATE, conteudo=LOGIN_TEMPLATE, aba='operador', session=session)
+    return pagina('login', aba='operador', session=session)
 
 @app.route('/logout', methods=['POST'])
 def logout():
@@ -1986,20 +735,6 @@ def logout():
     flash('Logout realizado', 'info')
     return redirect(url_for('login'))
 
-TROCAR_SENHA_TEMPLATE = """
-<div class="card" style="max-width: 350px; margin: 30px auto;">
-    <h3 style="text-align:center;">🔑 Trocar senha</h3>
-    <form method="POST">
-        <div class="form-group"><label>Senha atual</label>
-            <input type="password" name="atual" required autocomplete="current-password"></div>
-        <div class="form-group"><label>Nova senha (mín. 6)</label>
-            <input type="password" name="nova" minlength="6" required autocomplete="new-password"></div>
-        <div class="form-group"><label>Repita a nova senha</label>
-            <input type="password" name="nova2" minlength="6" required autocomplete="new-password"></div>
-        <button type="submit" class="btn btn-primary">Salvar nova senha</button>
-    </form>
-</div>
-"""
 
 @app.route('/trocar-senha', methods=['GET', 'POST'])
 @login_required
@@ -2024,7 +759,7 @@ def trocar_senha():
                 flash('✅ Senha alterada.', 'success')
                 return redirect(url_for('operador'))
         return redirect(url_for('trocar_senha'))
-    return render_template_string(BASE_TEMPLATE, conteudo=TROCAR_SENHA_TEMPLATE, aba='operador', session=session)
+    return pagina('trocar_senha', aba='operador', session=session)
 
 @app.route('/')
 def home():
@@ -2073,13 +808,10 @@ def operador():
         JOIN ordens_producao o ON o.num_op = a.num_op
         WHERE o.status_geral NOT IN ('Concluída','Cancelada')""") or []
 
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(OPERADOR_TEMPLATE,
-            ativas=ativas, historico=historico, ops_disponiveis=ops_disponiveis,
+    return pagina('operador', ativas=ativas, historico=historico, ops_disponiveis=ops_disponiveis,
             maquinas_disponiveis=maquinas_disponiveis, paradas_ativas=paradas_ativas,
             anexos=anexos, meu=meu, maquina_atual=(ativas[0]['codigo_maquina'] if ativas else None),
-            session=session, login=LOGIN_TEMPLATE),
-        aba='operador', session=session)
+            aba='operador', session=session)
 
 @app.route('/operador/iniciar', methods=['POST'])
 def operador_iniciar():
@@ -2215,11 +947,9 @@ def pcp():
         ORDER BY o.data_criacao""")
     analise_por_op = {op['num_op']: _analise_op(op) for op in (ops or [])}
     
-    return render_template_string(BASE_TEMPLATE, 
-        conteudo=render_template_string(PCP_TEMPLATE, desenhos=desenhos, ops=ops, analise_por_op=analise_por_op,
+    return pagina('pcp', desenhos=desenhos, ops=ops, analise_por_op=analise_por_op,
             limite_parada=LIMITE_FASE_PARADA_H, carga=_carga_maquinas(), dias_semana=DIAS_UTEIS_SEMANA,
-            horas_dia=HORAS_PRODUTIVAS_DIA, capacidade=HORAS_PRODUTIVAS_DIA * DIAS_UTEIS_SEMANA),
-        aba='pcp', session=session)
+            horas_dia=HORAS_PRODUTIVAS_DIA, capacidade=HORAS_PRODUTIVAS_DIA * DIAS_UTEIS_SEMANA, aba='pcp', session=session)
 
 @app.route('/pcp/nova', methods=['POST'])
 def pcp_nova():
@@ -2293,7 +1023,7 @@ def pcp_imprimir(num_op):
     # Calcular tempo total
     tempo_total = sum(e['tempo_ciclo_minutos'] or 0 for e in etapas)
     
-    return render_template_string(IMPRESSAO_TEMPLATE, 
+    return render_template('impressao.html', 
         op=op, etapas=etapas, progresso=progresso, 
         tempo_total=tempo_total, data_atual=datetime.now().strftime('%d/%m/%Y %H:%M'))
 
@@ -2329,13 +1059,10 @@ def supervisor():
         LIMIT 10
     """)
     
-    return render_template_string(BASE_TEMPLATE, 
-        conteudo=render_template_string(SUPERVISOR_TEMPLATE,
-            total_operadores=total_operadores, total_maquinas=total_maquinas,
+    return pagina('supervisor', total_operadores=total_operadores, total_maquinas=total_maquinas,
             total_ops=total_ops, total_apontamentos=total_apontamentos,
             operadores=operadores, maquinas=maquinas, desenhos=desenhos,
-            relatorio_dados=relatorio_dados),
-        aba='supervisor', session=session)
+            relatorio_dados=relatorio_dados, aba='supervisor', session=session)
 
 @app.route('/supervisor/operador', methods=['POST'])
 def supervisor_operador():
@@ -2458,10 +1185,7 @@ def supervisor_roteiro_gerenciar():
     else:
         roteiros_filtrados = query("SELECT * FROM roteiros_padrao ORDER BY numero_desenho, numero_etapa")
     
-    return render_template_string(BASE_TEMPLATE, 
-        conteudo=render_template_string(ROTEIRO_GESTAO_TEMPLATE,
-            desenhos=desenhos, roteiros_filtrados=roteiros_filtrados, filtro=filtro),
-        aba='supervisor', session=session)
+    return pagina('roteiro_gestao', desenhos=desenhos, roteiros_filtrados=roteiros_filtrados, filtro=filtro, aba='supervisor', session=session)
 
 @app.route('/supervisor/roteiro/editar/<int:id>', methods=['POST'])
 def supervisor_roteiro_editar(id):
@@ -2517,9 +1241,7 @@ def supervisor_consulta():
     
     ops = query("SELECT num_op FROM ordens_producao ORDER BY data_criacao DESC")
     
-    return render_template_string(BASE_TEMPLATE, 
-        conteudo=render_template_string(CONSULTA_TEMPLATE, ops=ops),
-        aba='supervisor', session=session)
+    return pagina('consulta', ops=ops, aba='supervisor', session=session)
 
 @app.route('/supervisor/consulta/buscar', methods=['POST'])
 def supervisor_consulta_buscar():
@@ -2559,11 +1281,8 @@ def supervisor_consulta_buscar():
     
     ops = query("SELECT num_op FROM ordens_producao ORDER BY data_criacao DESC")
     
-    return render_template_string(BASE_TEMPLATE, 
-        conteudo=render_template_string(CONSULTA_TEMPLATE, 
-            ops=ops, op_detalhes=op_detalhes, apontamentos=apontamentos, 
-            progresso=progresso, total_apontamentos=apontamentos),
-        aba='supervisor', session=session)
+    return pagina('consulta', ops=ops, op_detalhes=op_detalhes, apontamentos=apontamentos, 
+            progresso=progresso, total_apontamentos=apontamentos, aba='supervisor', session=session)
 
 # ============================================
 # ROTAS - BACKUP
@@ -2576,9 +1295,7 @@ def supervisor_backup():
     
     backups = listar_backups()
     
-    return render_template_string(BASE_TEMPLATE, 
-        conteudo=render_template_string(BACKUP_TEMPLATE, backups=backups),
-        aba='supervisor', session=session)
+    return pagina('backup', backups=backups, aba='supervisor', session=session)
 
 @app.route('/supervisor/backup/criar', methods=['POST'])
 @login_required
@@ -2713,196 +1430,6 @@ def _supervisor_only():
         "SELECT papel FROM operadores WHERE matricula = ?", (session['matricula'],), one=True
     )
 
-FASE_TEMPLATE_BASE = """
-<style>
-.metric{background:#0d1b2a;border:1px solid #1a2a3a;padding:14px;border-radius:8px;text-align:center;flex:1;min-width:120px}
-.metric .v{font-size:26px;font-weight:900;color:#4fc3f7;font-family:'Courier New',monospace}
-.metric .l{font-size:10px;color:#78909c;text-transform:uppercase;letter-spacing:1px;margin-top:4px}
-.metric.warn .v{color:#f59e0b}
-.metric.danger .v{color:#ef4444}
-.metric.ok .v{color:#10b981}
-.row-flex{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-table.rep{width:100%;border-collapse:collapse;font-size:12px}
-table.rep th,table.rep td{padding:8px;border-bottom:1px solid #1a2a3a;text-align:left}
-table.rep th{background:#0d1b2a;color:#4fc3f7;text-transform:uppercase;font-size:10px;letter-spacing:1px}
-.bar{background:#0d1b2a;height:20px;border-radius:4px;overflow:hidden;position:relative}
-.bar>span{display:block;height:100%;background:linear-gradient(90deg,#10b981,#4fc3f7);transition:width .3s}
-.badge{padding:3px 8px;border-radius:4px;font-size:10px;font-weight:bold;text-transform:uppercase}
-.b-ok{background:#065f46;color:#a7f3d0}.b-pend{background:#4338ca;color:#c7d2fe}.b-late{background:#7f1d1d;color:#fecaca}
-.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.filter-row input,.filter-row select{background:#0d1b2a;color:#fff;border:1px solid #1a2a3a;padding:8px;border-radius:4px;font-size:12px;flex:1;min-width:120px}
-</style>
-"""
-
-FILA_TEMPLATE = FASE_TEMPLATE_BASE + """
-<div class="card"><h3>✅ Fila de Validação (Fase 2)</h3>
-<p style="font-size:11px;color:#78909c;margin-bottom:10px;">Apontamentos com refugo acima do saldo ou fechados automaticamente no fim de turno.</p>
-<form method="POST" action="/supervisor/auto-close" style="margin-bottom:14px;">
-  <button type="submit" data-testid="btn-auto-close" class="btn btn-sm btn-warning">🌙 Executar Fechamento Automático (fim de turno)</button>
-</form>
-<table class="rep">
-<tr><th>OP</th><th>Etapa</th><th>Operador</th><th>Boas</th><th>Refugo</th><th>Justificativa</th><th>Auto?</th><th>Ações</th></tr>
-{% for a in pendentes %}
-<tr>
-  <td>{{ a.num_op }}</td><td>{{ a.numero_etapa }}</td><td>{{ a.operador }}</td>
-  <td>{{ a.qtd_boas or 0 }}</td><td>{{ a.refugo or 0 }}</td>
-  <td style="max-width:200px;font-size:11px;">{{ a.justificativa_sucata or '-' }}</td>
-  <td>{% if a.auto_fechado %}<span class="badge b-pend">Auto</span>{% else %}-{% endif %}</td>
-  <td>
-    <form method="POST" action="/supervisor/aprovar/{{ a.id }}" style="display:inline;">
-      <input type="hidden" name="decisao" value="aprovar">
-      <button class="btn btn-sm btn-success" data-testid="btn-aprovar-{{ a.id }}">✔️</button>
-    </form>
-    <form method="POST" action="/supervisor/aprovar/{{ a.id }}" style="display:inline;">
-      <input type="hidden" name="decisao" value="rejeitar">
-      <button class="btn btn-sm btn-danger" data-testid="btn-rejeitar-{{ a.id }}">✖️</button>
-    </form>
-  </td>
-</tr>
-{% else %}<tr><td colspan="8" style="text-align:center;color:#78909c;padding:20px;">Nenhum item pendente 🎉</td></tr>{% endfor %}
-</table></div>
-"""
-
-SAUDE_TEMPLATE = FASE_TEMPLATE_BASE + """
-<div class="card"><h3>❤️ Painel de Saúde do Sistema</h3>
-{% if backup_atrasado %}
-<div style="background:#7f1d1d;border:1px solid #ef4444;color:#fecaca;padding:10px;border-radius:6px;margin-bottom:14px;font-size:12px;" data-testid="alert-backup">
-  ⚠️ <b>ATENÇÃO:</b> Último backup tem mais de 24h! Verifique se o agendamento está ativo.
-</div>
-{% endif %}
-<div class="row-flex">
-  <div class="metric ok"><div class="v">{{ tam_db_mb }}</div><div class="l">Tamanho DB (MB)</div></div>
-  <div class="metric"><div class="v">{{ apontamentos_abertos }}</div><div class="l">Apontamentos Abertos</div></div>
-  <div class="metric warn"><div class="v">{{ pendentes_aprov }}</div><div class="l">Pendentes Aprovação</div></div>
-  <div class="metric"><div class="v" style="font-size:14px;">{{ ultimo_backup or '—' }}</div><div class="l">Último Backup</div></div>
-  <div class="metric"><div class="v">{{ qtd_backups }}</div><div class="l">Total Backups</div></div>
-</div>
-<h4>⚙️ Configurações</h4>
-<form method="POST" action="/supervisor/saude/config" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-  <label style="font-size:11px;">Fim de turno<input name="shift_end_time" value="{{ shift_end_time }}" data-testid="cfg-shift"></label>
-  <label style="font-size:11px;">Comentário parada ≥ (min)<input name="min_stoppage_comment_min" type="number" value="{{ min_stop_min }}" data-testid="cfg-stop-min"></label>
-  <label style="font-size:11px;">OEE Meta padrão<input name="oee_target_default" type="number" step="0.01" value="{{ oee_target }}" data-testid="cfg-oee"></label>
-  <label style="font-size:11px;">Retenção backup (dias)<input name="backup_retention_days" type="number" value="{{ retencao }}" data-testid="cfg-retencao"></label>
-  <button type="submit" class="btn btn-sm btn-primary" style="grid-column:span 2;" data-testid="btn-salvar-config">💾 Salvar Configurações</button>
-</form></div>
-"""
-
-RELATORIOS_TEMPLATE = FASE_TEMPLATE_BASE + """
-<div class="card"><h3>📊 Relatórios (Fase 3)</h3>
-<form method="GET" action="/supervisor/relatorios" class="filter-row">
-  <input type="date" name="date_from" value="{{ date_from or '' }}" data-testid="filter-date-from">
-  <input type="date" name="date_to" value="{{ date_to or '' }}" data-testid="filter-date-to">
-  <select name="machine" data-testid="filter-machine"><option value="">Todas máquinas</option>
-    {% for m in maquinas %}<option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina==machine %}selected{% endif %}>{{ m.codigo_maquina }} - {{ m.descricao }}</option>{% endfor %}
-  </select>
-  <button class="btn btn-sm btn-primary" data-testid="btn-filtrar">Filtrar</button>
-  <a class="btn btn-sm btn-success" href="/relatorio/csv/mes" data-testid="btn-export-csv">⬇ CSV</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/oee/xlsx" data-testid="btn-export-oee-xlsx">⬇ OEE XLSX</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/oee/pdf" data-testid="btn-export-oee-pdf">⬇ OEE PDF</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/pareto/xlsx" data-testid="btn-export-pareto-xlsx">⬇ Pareto XLSX</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/pareto/pdf" data-testid="btn-export-pareto-pdf">⬇ Pareto PDF</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/aging/xlsx" data-testid="btn-export-aging-xlsx">⬇ Aging XLSX</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/aging/pdf" data-testid="btn-export-aging-pdf">⬇ Aging PDF</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/produtividade/xlsx" data-testid="btn-export-prod-xlsx">⬇ Prod. XLSX</a>
-  <a class="btn btn-sm btn-secondary" href="/supervisor/export/produtividade/pdf" data-testid="btn-export-prod-pdf">⬇ Prod. PDF</a>
-</form>
-<h4>🎯 OEE por Máquina</h4>
-<canvas id="chartOee" height="120" data-testid="chart-oee"></canvas>
-<table class="rep">
-<tr><th>Máquina</th><th>Disponib.</th><th>Perform.</th><th>Qualidade</th><th>OEE</th></tr>
-{% for r in oee %}<tr>
-  <td>{{ r.maquina }}</td><td>{{ r.availability }}%</td><td>{{ r.performance }}%</td>
-  <td>{{ r.quality }}%</td>
-  <td><div class="bar"><span style="width:{{ r.oee }}%"></span></div><small style="font-family:monospace">{{ r.oee }}%</small></td>
-</tr>{% else %}<tr><td colspan="5" style="text-align:center;color:#78909c;">Sem dados</td></tr>{% endfor %}
-</table>
-<h4 style="margin-top:20px;">⏱️ Pareto de Paradas</h4>
-<canvas id="chartPareto" height="140" data-testid="chart-pareto"></canvas>
-<table class="rep">
-<tr><th>Motivo</th><th>Min. Perdidos</th><th>% Isolado</th><th>% Acumulado</th></tr>
-{% for p in pareto %}<tr>
-  <td>{{ p.motivo }}</td><td>{{ p.minutos }}</td>
-  <td><div class="bar"><span style="width:{{ p.pct }}%"></span></div><small>{{ p.pct }}%</small></td>
-  <td>{{ p.cumulativa }}%</td>
-</tr>{% else %}<tr><td colspan="4" style="text-align:center;color:#78909c;">Sem paradas registradas</td></tr>{% endfor %}
-</table>
-<h4 style="margin-top:20px;">📅 Aging de OPs</h4>
-<canvas id="chartAging" height="140" data-testid="chart-aging"></canvas>
-<table class="rep">
-<tr><th>OP</th><th>Desenho</th><th>Status</th><th>Dias Aberta</th><th>Meta</th><th>Saldo</th><th>%</th></tr>
-{% for a in aging %}<tr>
-  <td>{{ a.num_op }}</td><td>{{ a.numero_desenho }}</td>
-  <td><span class="badge {% if a.overdue %}b-late{% else %}b-ok{% endif %}">{{ a.status_geral }}</span></td>
-  <td style="{% if a.overdue %}color:#ef4444;font-weight:bold;{% endif %}">{{ a.age }}</td>
-  <td>{{ a.meta_total }}</td><td>{{ a.saldo }}</td>
-  <td><div class="bar"><span style="width:{{ a.pct }}%"></span></div></td>
-</tr>{% else %}<tr><td colspan="7" style="text-align:center;color:#78909c;">Sem OPs abertas</td></tr>{% endfor %}
-</table>
-<h4 style="margin-top:20px;">👷 Produtividade por Operador</h4>
-<canvas id="chartProd" height="120" data-testid="chart-prod"></canvas>
-<table class="rep">
-<tr><th>Operador</th><th>Boas</th><th>Refugo</th><th>% Refugo</th><th>Peças/h</th></tr>
-{% for p in produtividade %}<tr>
-  <td>{{ p.nome }}</td><td>{{ p.boas }}</td><td>{{ p.refugo }}</td>
-  <td>{{ p.pct_refugo }}%</td><td>{{ p.pph }}</td>
-</tr>{% else %}<tr><td colspan="5" style="text-align:center;color:#78909c;">Sem dados</td></tr>{% endfor %}
-</table></div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-(function(){
-  var GRID = {color:'rgba(148,163,184,.15)'};
-  var TICKS = {color:'#94a3b8', font:{size:11}};
-  var LEGEND = {labels:{color:'#e2e8f0', font:{size:11}}};
-
-  var oee = {{ oee|tojson }};
-  if(oee.length){
-    new Chart(document.getElementById('chartOee'), {type:'bar',
-      data:{labels:oee.map(function(r){return r.maquina}),
-        datasets:[
-          {label:'Disponibilidade %', data:oee.map(function(r){return r.availability}), backgroundColor:'#4fc3f7'},
-          {label:'Performance %', data:oee.map(function(r){return r.performance}), backgroundColor:'#f59e0b'},
-          {label:'Qualidade %', data:oee.map(function(r){return r.quality}), backgroundColor:'#10b981'},
-          {label:'OEE %', data:oee.map(function(r){return r.oee}), backgroundColor:'#6366f1'}]},
-      options:{plugins:{legend:LEGEND, tooltip:{callbacks:{label:function(c){return c.dataset.label+': '+c.parsed.y+'%'}}}},
-        scales:{x:{ticks:TICKS, grid:GRID}, y:{ticks:TICKS, grid:GRID, beginAtZero:true, max:100}}}});
-  }
-
-  var par = {{ pareto|tojson }};
-  if(par.length){
-    new Chart(document.getElementById('chartPareto'), {
-      data:{labels:par.map(function(p){return p.motivo}),
-        datasets:[
-          {type:'bar', label:'Minutos parados', data:par.map(function(p){return p.minutos}), backgroundColor:'#ef4444'},
-          {type:'line', label:'% acumulado', data:par.map(function(p){return p.cumulativa}),
-           borderColor:'#4fc3f7', backgroundColor:'#4fc3f7', tension:0.3, yAxisID:'y1'}]},
-      options:{plugins:{legend:LEGEND}, scales:{
-        x:{ticks:TICKS, grid:GRID},
-        y:{ticks:TICKS, grid:GRID, beginAtZero:true, title:{display:true,text:'min',color:'#94a3b8'}},
-        y1:{position:'right', min:0, max:100, ticks:{color:'#4fc3f7'}, grid:{drawOnChartArea:false}, title:{display:true,text:'% acum.',color:'#4fc3f7'}}}}});
-  }
-
-  var ag = {{ aging|tojson }};
-  if(ag.length){
-    new Chart(document.getElementById('chartAging'), {type:'bar',
-      data:{labels:ag.map(function(a){return a.num_op}),
-        datasets:[{label:'Dias em aberto (vermelho = atrasada)', data:ag.map(function(a){return a.age}),
-          backgroundColor:ag.map(function(a){return a.overdue ? '#ef4444' : '#10b981'})}]},
-      options:{indexAxis:'y', plugins:{legend:{display:false}},
-        scales:{x:{ticks:TICKS, grid:GRID, beginAtZero:true}, y:{ticks:{color:'#e2e8f0', font:{size:10}}, grid:GRID}}}});
-  }
-
-  var pr = {{ produtividade|tojson }};
-  if(pr.length){
-    new Chart(document.getElementById('chartProd'), {type:'bar',
-      data:{labels:pr.map(function(p){return p.nome}),
-        datasets:[
-          {label:'Peças/h', data:pr.map(function(p){return p.pph}), backgroundColor:'#4fc3f7'},
-          {label:'% Refugo', data:pr.map(function(p){return p.pct_refugo}), backgroundColor:'#f59e0b'}]},
-      options:{plugins:{legend:LEGEND}, scales:{x:{ticks:TICKS, grid:GRID}, y:{ticks:TICKS, grid:GRID, beginAtZero:true}}}});
-  }
-})();
-</script>
-"""
 
 @app.route('/supervisor/fila')
 @login_required
@@ -2910,9 +1437,7 @@ def supervisor_fila():
     pendentes = query("""SELECT * FROM apontamentos
         WHERE status_aprovacao = 'pendente' OR auto_fechado = 1
         ORDER BY data_hora_fim DESC LIMIT 200""") or []
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(FILA_TEMPLATE, pendentes=pendentes),
-        aba='fila', session=session)
+    return pagina('fila', pendentes=pendentes, aba='fila', session=session)
 
 @app.route('/supervisor/aprovar/<int:aid>', methods=['POST'])
 @login_required
@@ -2957,9 +1482,7 @@ def supervisor_saude():
             backup_atrasado = ((time.time() - os.path.getmtime(bpath)) / 3600) > 24
     abertos = query("SELECT COUNT(*) as c FROM apontamentos WHERE qtd_boas IS NULL AND status='Ativo'", one=True)
     pend = query("SELECT COUNT(*) as c FROM apontamentos WHERE status_aprovacao='pendente'", one=True)
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(SAUDE_TEMPLATE,
-            tam_db_mb=round(tam/1024/1024, 2),
+    return pagina('saude', tam_db_mb=round(tam/1024/1024, 2),
             ultimo_backup=ultimo, qtd_backups=len(backups),
             apontamentos_abertos=abertos['c'] if abertos else 0,
             pendentes_aprov=pend['c'] if pend else 0,
@@ -2967,8 +1490,7 @@ def supervisor_saude():
             min_stop_min=get_config('min_stoppage_comment_min','15'),
             oee_target=get_config('oee_target_default','0.75'),
             retencao=get_config('backup_retention_days','30'),
-            backup_atrasado=backup_atrasado),
-        aba='saude', session=session)
+            backup_atrasado=backup_atrasado, aba='saude', session=session)
 
 @app.route('/supervisor/saude/config', methods=['POST'])
 @login_required
@@ -3063,11 +1585,8 @@ def supervisor_relatorios():
             'pph': round((boas+refugo)/horas, 1)})
 
     maquinas = query("SELECT * FROM maquinas ORDER BY codigo_maquina") or []
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(RELATORIOS_TEMPLATE,
-            oee=oee_list, pareto=pareto, aging=aging, produtividade=produtividade,
-            maquinas=maquinas, date_from=date_from, date_to=date_to, machine=machine),
-        aba='rel', session=session)
+    return pagina('relatorios', oee=oee_list, pareto=pareto, aging=aging, produtividade=produtividade,
+            maquinas=maquinas, date_from=date_from, date_to=date_to, machine=machine, aba='rel', session=session)
 
 @app.route('/supervisor/operador/reset/<matricula>', methods=['POST'])
 @login_required
@@ -3159,23 +1678,7 @@ def supervisor_auditoria():
     total = total_row['c'] if total_row else 0
     total_pages = max(1, (total + per - 1) // per)
     rows = query("SELECT * FROM audit_log ORDER BY id DESC LIMIT ? OFFSET ?", (per, (page-1)*per)) or []
-    html = FASE_TEMPLATE_BASE + """
-    <div class="card"><h3>📜 Auditoria de Mudanças</h3>
-    <p style="font-size:11px;color:#78909c;">Total: {{ total }} · Página {{ page }}/{{ total_pages }}</p>
-    <table class="rep"><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th><th>Detalhes</th></tr>
-    {% for r in rows %}<tr>
-      <td style="font-size:11px;">{{ r.data_hora }}</td><td>{{ r.usuario }}</td>
-      <td><span class="badge b-pend">{{ r.acao }}</span></td><td>{{ r.entidade }}</td>
-      <td>{{ r.entidade_id }}</td><td style="font-size:11px;">{{ r.detalhes or '-' }}</td>
-    </tr>{% endfor %}</table>
-    <div class="pagination">
-      {% if page > 1 %}<a href="?page={{ page-1 }}">‹</a>{% endif %}
-      <span class="cur">{{ page }}</span>
-      {% if page < total_pages %}<a href="?page={{ page+1 }}">›</a>{% endif %}
-    </div></div>"""
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(html, rows=rows, total=total, page=page, total_pages=total_pages),
-        aba='ger', session=session)
+    return pagina('auditoria', rows=rows, total=total, page=page, total_pages=total_pages, aba='ger', session=session)
 
 @app.route('/supervisor/op/cancelar/<num_op>', methods=['POST'])
 @login_required
@@ -3205,244 +1708,6 @@ def supervisor_op_reabrir(num_op):
 # FASE 4.5 — GERENCIAR (modais) + HISTÓRICO (busca + paginação)
 # ============================================
 
-MODAL_CSS = """
-<style>
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center;padding:20px}
-.modal-bg.on{display:flex}
-.modal-box{background:#111927;border:1px solid #1a2a3a;border-radius:12px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto}
-.modal-box h3{color:#4fc3f7;margin-bottom:14px;font-size:16px}
-.modal-close{float:right;background:transparent;border:none;color:#ef4444;font-size:20px;cursor:pointer}
-.list-row{display:flex;align-items:center;justify-content:space-between;padding:10px;background:#0d1b2a;border:1px solid #1a2a3a;border-radius:6px;margin-bottom:6px;gap:8px;flex-wrap:wrap}
-.list-row .info{flex:1;min-width:150px}
-.list-row .info b{color:#fff}
-.list-row .info small{color:#78909c;display:block;font-size:11px}
-.act-btns{display:flex;gap:5px}
-.pagination{display:flex;gap:5px;justify-content:center;margin-top:14px;flex-wrap:wrap}
-.pagination a,.pagination span{padding:6px 10px;background:#1a3a4a;color:#fff;border-radius:4px;text-decoration:none;font-size:12px;font-family:monospace}
-.pagination .cur{background:#2196F3;font-weight:bold}
-</style>
-<script>
-function openM(id){document.getElementById(id).classList.add('on')}
-function closeM(id){document.getElementById(id).classList.remove('on')}
-function fillEdit(id, data){for(var k in data){var el=document.querySelector('#'+id+' [name="'+k+'"]');if(el)el.value=data[k]||''}openM(id)}
-</script>
-"""
-
-GERENCIAR_TEMPLATE = FASE_TEMPLATE_BASE + MODAL_CSS + """
-<div class="card"><h3>⚙️ Gerenciar Cadastros</h3>
-<form method="GET" class="filter-row">
-  <input name="q" value="{{ q }}" placeholder="🔍 Buscar (nome, código, matrícula)" data-testid="ger-search">
-  <button class="btn btn-sm btn-primary" data-testid="btn-search-ger">Buscar</button>
-  <a class="btn btn-sm btn-warning" href="/supervisor/gerenciar" data-testid="btn-clear-ger">✖ Limpar</a>
-</form>
-
-<h4>👥 Operadores <button class="btn btn-sm btn-success" onclick="openM('modalOp')" data-testid="btn-add-op">+ Novo</button></h4>
-{% for o in operadores %}
-<div class="list-row">
-  <div class="info"><b>{{ o.matricula }}</b> — {{ o.nome }} <small>Turno {{ o.turno }} {% if o.papel %}· {{ o.papel }}{% endif %}</small></div>
-  <div class="act-btns">
-    <button class="btn btn-sm btn-primary" data-testid="btn-edit-op-{{ o.matricula }}"
-      onclick="fillEdit('modalEditOp',{matricula:'{{ o.matricula }}',nome:'{{ o.nome }}',turno:'{{ o.turno }}',papel:'{{ o.papel or "operador" }}'})">✏️</button>
-    <button class="btn btn-sm btn-warning" data-testid="btn-reset-{{ o.matricula }}"
-      onclick="fillEdit('modalReset',{matricula:'{{ o.matricula }}',nome:'{{ o.nome }}'})">🔑 Reset</button>
-    <form method="POST" action="/supervisor/operador/excluir/{{ o.matricula }}" style="display:inline"
-      onsubmit="return confirm('Desativar {{ o.matricula }}?')">
-      <button class="btn btn-sm btn-danger" data-testid="btn-del-op-{{ o.matricula }}">🗑️</button>
-    </form>
-  </div>
-</div>
-{% else %}<p style="color:#78909c;font-size:12px;">Nenhum operador.</p>{% endfor %}
-
-<h4 style="margin-top:20px;">🏭 Máquinas <button class="btn btn-sm btn-success" onclick="openM('modalMaq')" data-testid="btn-add-maq">+ Nova</button></h4>
-{% for m in maquinas %}
-<div class="list-row">
-  <div class="info"><b>{{ m.codigo_maquina }}</b> — {{ m.descricao }} <small>{{ m.status_operacional }}</small></div>
-  <div class="act-btns">
-    <button class="btn btn-sm btn-primary" data-testid="btn-edit-maq-{{ m.codigo_maquina }}"
-      onclick="fillEdit('modalEditMaq',{codigo:'{{ m.codigo_maquina }}',descricao:'{{ m.descricao }}'})">✏️</button>
-  </div>
-</div>
-{% else %}<p style="color:#78909c;font-size:12px;">Nenhuma máquina.</p>{% endfor %}
-
-<h4 style="margin-top:20px;">📐 Desenhos <button class="btn btn-sm btn-success" onclick="openM('modalDes')" data-testid="btn-add-des">+ Novo</button></h4>
-{% for d in desenhos %}
-<div class="list-row">
-  <div class="info"><b>{{ d.numero_desenho }}</b> — {{ d.nome_peca }}</div>
-  <div class="act-btns">
-    <button class="btn btn-sm btn-primary" data-testid="btn-edit-des-{{ d.numero_desenho }}"
-      onclick="fillEdit('modalEditDes',{numero:'{{ d.numero_desenho }}',nome_peca:'{{ d.nome_peca }}'})">✏️</button>
-  </div>
-</div>
-{% else %}<p style="color:#78909c;font-size:12px;">Nenhum desenho.</p>{% endfor %}
-<p style="margin-top:16px;"><a class="btn btn-sm btn-secondary" href="/supervisor/auditoria" data-testid="btn-audit">📜 Ver Auditoria de Mudanças</a></p>
-
-<h4 style="margin-top:20px;">📎 Anexos de Desenho (por OP)</h4>
-<p style="font-size:11px;color:#78909c;margin-bottom:8px;">PDF ou imagem do desenho técnico. Aparece na tela do operador.</p>
-{% for op in ops_anexo %}
-<div class="list-row">
-  <div class="info"><b>OP {{ op.num_op }}</b>
-    <small>{% if op.nome_arquivo %}📎 {{ op.nome_arquivo }} · <a href="/anexo/{{ op.num_op }}" target="_blank" style="color:#4fc3f7;">visualizar</a>{% else %}sem anexo{% endif %}</small></div>
-  <form method="POST" action="/supervisor/op/{{ op.num_op }}/anexo" enctype="multipart/form-data" style="display:flex;gap:5px;align-items:center;" data-testid="form-anexo-{{ op.num_op }}">
-    <input type="file" name="arquivo" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" required style="font-size:11px;color:#78909c;max-width:180px;" data-testid="input-anexo-{{ op.num_op }}">
-    <button class="btn btn-sm btn-primary" data-testid="btn-upload-{{ op.num_op }}">⬆️</button>
-  </form>
-</div>
-{% else %}<p style="color:#78909c;font-size:12px;">Nenhuma OP aberta.</p>{% endfor %}
-</div>
-
-<!-- Modal Editar Operador -->
-<div class="modal-bg" id="modalEditOp"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalEditOp')" type="button">×</button>
-  <h3>✏️ Editar Operador</h3>
-  <form method="POST" id="formEditOp">
-    <div class="form-group"><label>Matrícula</label><input name="matricula" readonly style="opacity:.6"></div>
-    <div class="form-group"><label>Nome</label><input name="nome" required data-testid="edit-op-nome"></div>
-    <div class="form-group"><label>Turno</label>
-      <select name="turno"><option>Turno A</option><option>Turno B</option><option>Turno C</option></select></div>
-    <div class="form-group"><label>Papel</label>
-      <select name="papel"><option value="operador">operador</option><option value="pcp">pcp</option><option value="supervisor">supervisor</option>{% if session.get('papel') == 'admin' %}<option value="admin">admin</option>{% endif %}</select></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-edit-op">Salvar</button>
-  </form>
-</div></div>
-<script>
-document.getElementById('formEditOp').addEventListener('submit',function(e){
-  e.preventDefault();
-  var m=this.matricula.value;
-  this.action='/supervisor/operador/editar/'+m;
-  this.submit();
-});
-</script>
-
-<!-- Modal Editar Máquina -->
-<div class="modal-bg" id="modalEditMaq"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalEditMaq')" type="button">×</button>
-  <h3>✏️ Editar Máquina</h3>
-  <form method="POST" id="formEditMaq">
-    <div class="form-group"><label>Código</label><input name="codigo" readonly style="opacity:.6"></div>
-    <div class="form-group"><label>Descrição</label><input name="descricao" required data-testid="edit-maq-desc"></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-edit-maq">Salvar</button>
-  </form>
-</div></div>
-<script>
-document.getElementById('formEditMaq').addEventListener('submit',function(e){
-  e.preventDefault();
-  var c=this.codigo.value;
-  this.action='/supervisor/maquina/editar/'+encodeURIComponent(c);
-  this.submit();
-});
-</script>
-
-<!-- Modal Editar Desenho -->
-<div class="modal-bg" id="modalEditDes"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalEditDes')" type="button">×</button>
-  <h3>✏️ Editar Desenho</h3>
-  <form method="POST" id="formEditDes">
-    <div class="form-group"><label>Número</label><input name="numero" readonly style="opacity:.6"></div>
-    <div class="form-group"><label>Nome da Peça</label><input name="nome_peca" required data-testid="edit-des-nome"></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-edit-des">Salvar</button>
-  </form>
-</div></div>
-<script>
-document.getElementById('formEditDes').addEventListener('submit',function(e){
-  e.preventDefault();
-  var n=this.numero.value;
-  this.action='/supervisor/desenho/editar/'+encodeURIComponent(n);
-  this.submit();
-});
-</script>
-
-<!-- Modal Operador -->
-<div class="modal-bg" id="modalOp"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalOp')" type="button">×</button>
-  <h3>➕ Novo Operador</h3>
-  <form method="POST" action="/supervisor/operador">
-    <div class="form-group"><label>Matrícula</label><input name="matricula" required data-testid="new-op-mat"></div>
-    <div class="form-group"><label>Nome</label><input name="nome" required data-testid="new-op-nome"></div>
-    <div class="form-group"><label>Turno</label>
-      <select name="turno"><option>Turno A</option><option>Turno B</option><option>Turno C</option></select></div>
-    <div class="form-group"><label>Senha inicial</label><input name="senha" required minlength="4" data-testid="new-op-senha"></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-op">Salvar</button>
-  </form>
-</div></div>
-
-<!-- Modal Reset Senha -->
-<div class="modal-bg" id="modalReset"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalReset')" type="button">×</button>
-  <h3>🔑 Redefinir Senha</h3>
-  <form method="POST" id="formReset">
-    <div class="form-group"><label>Operador</label><input name="nome" readonly style="opacity:.7"></div>
-    <input type="hidden" name="matricula">
-    <div class="form-group"><label>Nova senha (min. 4)</label><input name="nova_senha" required minlength="4" data-testid="reset-senha-input"></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-reset">Redefinir</button>
-  </form>
-</div></div>
-<script>
-document.getElementById('formReset').addEventListener('submit',function(e){
-  e.preventDefault();
-  var mat=this.matricula.value;
-  this.action='/supervisor/operador/reset/'+mat;
-  this.submit();
-});
-</script>
-
-<!-- Modal Máquina -->
-<div class="modal-bg" id="modalMaq"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalMaq')" type="button">×</button>
-  <h3>➕ Nova Máquina</h3>
-  <form method="POST" action="/supervisor/maquina">
-    <div class="form-group"><label>Código</label><input name="codigo_maquina" required data-testid="new-maq-cod"></div>
-    <div class="form-group"><label>Descrição</label><input name="descricao" required data-testid="new-maq-desc"></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-maq">Salvar</button>
-  </form>
-</div></div>
-
-<!-- Modal Desenho -->
-<div class="modal-bg" id="modalDes"><div class="modal-box">
-  <button class="modal-close" onclick="closeM('modalDes')" type="button">×</button>
-  <h3>➕ Novo Desenho</h3>
-  <form method="POST" action="/supervisor/desenho">
-    <div class="form-group"><label>Número</label><input name="numero_desenho" required data-testid="new-des-num"></div>
-    <div class="form-group"><label>Nome da Peça</label><input name="nome_peca" required data-testid="new-des-nome"></div>
-    <button class="btn btn-sm btn-success" data-testid="btn-save-des">Salvar</button>
-  </form>
-</div></div>
-"""
-
-HISTORICO_TEMPLATE = FASE_TEMPLATE_BASE + """
-<div class="card"><h3>📚 Histórico de Apontamentos</h3>
-<form method="GET" class="filter-row">
-  <input name="q" value="{{ q }}" placeholder="🔍 OP, operador, máquina" data-testid="hist-search">
-  <input type="date" name="date_from" value="{{ date_from }}" data-testid="hist-date-from">
-  <input type="date" name="date_to" value="{{ date_to }}" data-testid="hist-date-to">
-  <select name="status" data-testid="hist-status">
-    <option value="">Todos status</option>
-    <option value="ok" {% if status=='ok' %}selected{% endif %}>OK</option>
-    <option value="pendente" {% if status=='pendente' %}selected{% endif %}>Pendente</option>
-    <option value="aprovado" {% if status=='aprovado' %}selected{% endif %}>Aprovado</option>
-    <option value="rejeitado" {% if status=='rejeitado' %}selected{% endif %}>Rejeitado</option>
-  </select>
-  <button class="btn btn-sm btn-primary" data-testid="btn-hist-filter">Filtrar</button>
-</form>
-<p style="font-size:11px;color:#78909c;">Total: {{ total }} · Página {{ page }}/{{ total_pages }}</p>
-<table class="rep">
-<tr><th>ID</th><th>OP</th><th>Etapa</th><th>Operador</th><th>Máquina</th><th>Boas</th><th>Refugo</th><th>Início</th><th>Status</th></tr>
-{% for r in rows %}
-<tr>
-  <td>{{ r.id }}</td><td>{{ r.num_op }}</td><td>{{ r.numero_etapa }}</td>
-  <td>{{ r.operador }}</td><td>{{ r.codigo_maquina }}</td>
-  <td>{{ r.qtd_boas or '-' }}</td><td>{{ r.refugo or 0 }}</td>
-  <td style="font-size:11px;">{{ (r.data_hora_inicio or '')[:16] }}</td>
-  <td><span class="badge {% if r.status_aprovacao=='pendente' %}b-pend{% elif r.status_aprovacao=='rejeitado' %}b-late{% else %}b-ok{% endif %}">{{ r.status_aprovacao or 'ok' }}</span></td>
-</tr>
-{% else %}<tr><td colspan="9" style="text-align:center;color:#78909c;padding:20px;">Nenhum registro</td></tr>{% endfor %}
-</table>
-<div class="pagination">
-  {% if page > 1 %}<a href="?{{ qs }}&page={{ page-1 }}" data-testid="pag-prev">‹ Anterior</a>{% endif %}
-  <span class="cur">{{ page }}</span>
-  {% if page < total_pages %}<a href="?{{ qs }}&page={{ page+1 }}" data-testid="pag-next">Próxima ›</a>{% endif %}
-</div>
-</div>
-"""
 
 @app.route('/supervisor/gerenciar')
 @login_required
@@ -3460,11 +1725,8 @@ def supervisor_gerenciar():
     ops_anexo = query("""SELECT o.num_op, a.nome_arquivo FROM ordens_producao o
         LEFT JOIN op_anexos a ON a.num_op = o.num_op
         WHERE o.status_geral NOT IN ('Concluída','Cancelada') ORDER BY o.num_op""") or []
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(GERENCIAR_TEMPLATE,
-            operadores=operadores, maquinas=maquinas, desenhos=desenhos, q=q,
-            ops_anexo=ops_anexo),
-        aba='ger', session=session)
+    return pagina('gerenciar', operadores=operadores, maquinas=maquinas, desenhos=desenhos, q=q,
+            ops_anexo=ops_anexo, aba='ger', session=session)
 
 @app.route('/supervisor/historico')
 @login_required
@@ -3492,11 +1754,8 @@ def supervisor_historico():
         tuple(params + [per, (page-1)*per])) or []
     from urllib.parse import urlencode
     qs = urlencode({'q':q,'date_from':date_from,'date_to':date_to,'status':status})
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(HISTORICO_TEMPLATE,
-            rows=rows, total=total, page=page, total_pages=total_pages,
-            q=q, date_from=date_from, date_to=date_to, status=status, qs=qs),
-        aba='hist', session=session)
+    return pagina('historico', rows=rows, total=total, page=page, total_pages=total_pages,
+            q=q, date_from=date_from, date_to=date_to, status=status, qs=qs, aba='hist', session=session)
 
 
 # ============================================
@@ -3663,54 +1922,12 @@ def pendencias_count():
     andon = _andon_ativos() if e_supervisor(session.get('papel')) else []
     return jsonify({'count': r['c'] if r else 0, 'andon': andon})
 
-MANUAL_TEMPLATE = FASE_TEMPLATE_BASE + """
-<div class="card"><h3>📖 Manual do Sistema</h3>
-
-<h4>🔐 1. Acesso ao Sistema</h4>
-<table class="rep">
-<tr><td><b>Matrícula</b></td><td>Entre com matrícula + senha. Senhas são guardadas com bcrypt. Após {{ max_tent }} erros seguidos a matrícula fica bloqueada por {{ bloqueio_min }} min. Contas novas ou com senha redefinida exigem troca de senha no primeiro acesso.</td></tr>
-<tr><td><b>Papéis</b></td><td><b>Operador</b> (apontamento), <b>PCP</b> (planejamento), <b>Supervisor</b> (gestão) e <b>Admin</b> (tudo do supervisor + backup/restauração e desativar usuários).</td></tr>
-</table>
-
-<h4>🧑‍🔧 2. Rotina do Operador</h4>
-<table class="rep">
-<tr><td>① Iniciar</td><td>Na aba 🧑‍🔧 OP, escolha a <b>OP e etapa</b>, a <b>máquina</b> e clique <b>▶ Iniciar</b>. O cronômetro verde começa a rodar e fica visível o tempo todo.</td></tr>
-<tr><td>② Durante</td><td>Se a máquina parar, use <b>🔴 Disparar Parada</b> escolhendo o motivo. Paradas com ≥ {{ min_stop }} min exigem comentário ao retomar.</td></tr>
-<tr><td>③ Fechar</td><td>Clique <b>📦 Fechar</b>, informe <b>peças boas</b> e <b>refugo</b>. Se o refugo passar do saldo da OP, escreva a <b>justificativa</b> — o apontamento vai para aprovação do supervisor.</td></tr>
-<tr><td>④ Desenho</td><td>No cartão <b>📎 Desenho da OP</b>, abra o PDF/imagem do desenho técnico anexado pelo supervisor.</td></tr>
-</table>
-
-<h4>👮 3. Rotina do Supervisor / PCP</h4>
-<table class="rep">
-<tr><td>✅ Fila</td><td>Apontamentos com refugo acima do saldo ou fechados automaticamente aparecem aqui. O <b>badge vermelho piscando</b> no menu mostra a quantidade pendente. Aprove ✔️ para descontar o saldo ou rejeite ✖️.</td></tr>
-<tr><td>🌙 Fim de turno</td><td>Use <b>Executar Fechamento Automático</b> na Fila para fechar tudo que ficou aberto (vai para validação).</td></tr>
-<tr><td>📋 PCP</td><td>Crie OPs com roteiro de etapas, máquina, quantidade e <b>data prometida</b>. A previsão fica vermelha com <b>⚠ ATRASO</b> quando passa da data prometida. O card <b>Carga por Máquina</b> mostra horas programadas × capacidade da semana (acima de 100% = gargalo).</td></tr>
-<tr><td>🚨 Andon</td><td>Quando o operador dispara uma parada, o supervisor vê uma faixa vermelha no topo com máquina, motivo e tempo correndo, e ouve um alerta sonoro.</td></tr>
-<tr><td>📺 TV</td><td>A aba <b>TV</b> abre uma tela cheia para a fábrica com o status de cada máquina (produzindo, parada, livre), OP atual, operador e OEE de hoje. Atualiza sozinha a cada 30 s.</td></tr>
-<tr><td>📊 Relat.</td><td>OEE por máquina, Pareto de paradas, Aging de OPs e Produtividade — com filtros de período/máquina e exportação em <b>CSV, Excel e PDF</b>.</td></tr>
-<tr><td>⚙️ Gerenciar</td><td>Cadastre/editar operadores (✏️), reset de senha (🔑), máquinas, desenhos, <b>anexo de desenho na OP</b> (📎) .</td></tr>
-<tr><td>❤️ Saúde</td><td>Tamanho do DB, pendências, último backup. <b>Alerta vermelho</b> se o backup tiver mais de 24h — o backup também roda sozinho quando atrasa.</td></tr>
-<tr><td>📚 Histórico</td><td>Todos os apontamentos com busca, filtro de período/status e paginação.</td></tr>
-<tr><td>📜 Auditoria</td><td>Em Gerenciar → ver quem editou o quê, com o valor antes → depois.</td></tr>
-</table>
-
-<h4>💡 Dicas</h4>
-<table class="rep">
-<tr><td>🔒</td><td>A sessão expira após {{ sessao_h }} h; depois basta entrar de novo.</td></tr>
-<tr><td>💾</td><td>Backup automático: no login do sistema e sempre que o último tiver mais de 24h.</td></tr>
-<tr><td>📱</td><td>O sistema funciona em tablet/celular do chão de fábrica — os cronômetros e botões são grandes de propósito.</td></tr>
-</table>
-</div>
-"""
 
 @app.route('/manual')
 @login_required
 def manual():
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(MANUAL_TEMPLATE,
-            max_tent=MAX_TENTATIVAS_LOGIN, bloqueio_min=BLOQUEIO_LOGIN_MINUTOS, sessao_h=SESSAO_HORAS,
-            min_stop=get_config('min_stoppage_comment_min', '15')),
-        aba='manual', session=session)
+    return pagina('manual', max_tent=MAX_TENTATIVAS_LOGIN, bloqueio_min=BLOQUEIO_LOGIN_MINUTOS, sessao_h=SESSAO_HORAS,
+            min_stop=get_config('min_stoppage_comment_min', '15'), aba='manual', session=session)
 
 
 # ============================================
@@ -3768,72 +1985,6 @@ def _analise_op(op):
             'paradas': sum(1 for f in fases if f['parada']), 'data_prometida': prometida, 'atrasada': atrasada}
 
 
-ACOMPANHAR_TEMPLATE = FASE_TEMPLATE_BASE + MODAL_CSS + """
-<div class="card">
-  <h3>🎯 Acompanhamento da OP {{ op.num_op }}</h3>
-  <div class="row-flex">
-    <div class="metric"><div class="v">{{ op.numero_desenho }}</div><div class="l">Desenho</div></div>
-    <div class="metric ok"><div class="v">{{ progresso_total }}%</div><div class="l">Progresso Total</div></div>
-    <div class="metric"><div class="v">{{ op.meta_total }}</div><div class="l">Meta (peças)</div></div>
-    <div class="metric warn"><div class="v">{{ saldo_total }}</div><div class="l">Saldo nas Fases</div></div>
-    <div class="metric"><div class="v" style="font-size:14px;">{{ op.data_criacao }}</div><div class="l">Criada em</div></div>
-    <div class="metric" data-testid="acompanhar-previsao"><div class="v" style="font-size:14px;">{{ analise.previsao.strftime('%d/%m/%Y %H:%M') if analise.previsao else '—' }}</div><div class="l">Previsão de entrega · {{ analise.horas_restantes }}h máq.</div></div>
-  </div>
-  <form method="POST" action="/pcp/data_prometida/{{ op.num_op }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;">
-    <label style="font-size:12px;color:#90caf9;">📅 Data prometida ao cliente:</label>
-    <input type="date" name="data_prometida" value="{{ analise.data_prometida.strftime('%Y-%m-%d') if analise.data_prometida else '' }}" data-testid="acompanhar-data-prometida" style="width:auto;">
-    <button class="btn btn-sm btn-info" style="width:auto;padding:5px 10px;" data-testid="acompanhar-salvar-prometida">Salvar</button>
-    {% if analise.atrasada %}<span data-testid="acompanhar-atraso" style="background:#b91c1c;color:#fff;padding:4px 8px;border-radius:4px;font-size:11px;font-weight:700;">⚠ Previsão passa da data prometida</span>{% elif analise.data_prometida %}<span style="color:#10b981;font-size:11px;font-weight:700;">✔ Dentro do prazo</span>{% endif %}
-  </form>
-  <small style="color:#78909c;font-size:10px;">Previsão = saldo de cada fase × tempo de ciclo do roteiro, considerando {{ horas_dia }}h produtivas/dia.</small>
-  {% if analise.paradas %}<div data-testid="acompanhar-alerta-parada" style="margin-top:10px;padding:10px;border-radius:6px;background:#7f1d1d;color:#fecaca;font-size:12px;font-weight:700;">🛑 {{ analise.paradas }} fase(s) sem apontamento há mais de {{ limite_parada }}h</div>{% endif %}
-  <a class="btn btn-sm btn-info" href="/pcp" data-testid="acompanhar-voltar-btn" style="display:inline-block;width:auto;text-decoration:none;margin-top:10px;padding:6px 12px;">← Voltar ao PCP</a>
-</div>
-
-<div class="card">
-  <h3>🛤️ Fases da OP (Roteiro)</h3>
-  {% for e in fases %}
-  <div class="list-row" data-testid="fase-{{ e.numero_etapa }}" style="border-left:4px solid {{ '#ef4444' if e.parada else ('#10b981' if e.status == 'Concluída' else ('#f59e0b' if e.em_producao else '#334155')) }};{{ 'background:#2a0f12;' if e.parada else '' }}">
-    <div class="info">
-      <b>Etapa {{ e.numero_etapa }} — {{ e.descricao }}</b>
-      <small>
-        {% if e.status == 'Concluída' %}<span class="badge b-ok">✅ Concluída</span>
-        {% elif e.em_producao %}<span class="badge b-pend">🔄 Em produção</span>
-        {% else %}<span class="badge b-late">⏳ Pendente</span>{% endif %}
-        {% if e.parada %}<span class="badge b-late" data-testid="fase-parada-{{ e.numero_etapa }}" style="background:#b91c1c;color:#fff;">🛑 PARADA há {{ e.horas_sem }}h</span>{% endif %}
-        {% if e.em_producao %}
-          &nbsp;· <span class="pulse-dot" style="color:#10b981;">●</span>
-          {% for a in e.ativos %}{{ a.nome or a.operador }} ({{ a.codigo_maquina }}){% if not loop.last %}, {% endif %}{% endfor %}
-        {% endif %}
-      </small>
-      {% if e.pendentes > 0 %}<small style="color:#c7d2fe;">⚠️ {{ e.pendentes }} apontamento(s) aguardando validação</small>{% endif %}
-    </div>
-    <div style="text-align:right;min-width:140px;">
-      <div style="font-family:monospace;font-size:13px;color:#e2e8f0;">{{ e.produzidas }} feitas · {{ e.refugo }} refugo</div>
-      <div class="bar" style="margin-top:4px;width:140px;"><span style="width:{{ e.pct }}%"></span></div>
-      <small style="color:#78909c;font-size:10px;">{{ e.pct }}% da fase</small>
-    </div>
-  </div>
-  {% else %}<p style="color:#78909c;font-size:12px;">OP sem roteiro de fases.</p>{% endfor %}
-</div>
-
-<div class="card">
-  <h3>📜 Histórico de Apontamentos desta OP</h3>
-  <div style="overflow-x:auto;"><table class="rep" data-testid="acompanhar-historico">
-  <tr><th>Etapa</th><th>Operador</th><th>Máquina</th><th>Boas</th><th>Refugo</th><th>Início</th><th>Fim</th><th>Status</th></tr>
-  {% for h in historico %}
-  <tr>
-    <td>{{ h.numero_etapa }}</td><td>{{ h.nome_op or h.operador }}</td><td>{{ h.codigo_maquina }}</td>
-    <td>{{ h.qtd_boas or '-' }}</td><td>{{ h.refugo or 0 }}</td>
-    <td style="font-size:11px;">{{ (h.data_hora_inicio or '')[:16] }}</td>
-    <td style="font-size:11px;">{{ (h.data_hora_fim or '')[:16] if h.data_hora_fim else '<b style=color:#10b981>EM CURSO</b>'|safe }}</td>
-    <td><span class="badge {% if (h.status_aprovacao or 'ok')=='pendente' %}b-pend{% elif h.status_aprovacao=='rejeitado' %}b-late{% else %}b-ok{% endif %}">{{ h.status_aprovacao or 'ok' }}</span></td>
-  </tr>
-  {% else %}<tr><td colspan="8" style="text-align:center;color:#78909c;padding:20px;">Nenhum apontamento ainda</td></tr>{% endfor %}
-  </table></div>
-</div>
-"""
-
 @app.route('/pcp/acompanhar/<num_op>')
 @login_required
 def pcp_acompanhar(num_op):
@@ -3879,12 +2030,9 @@ def pcp_acompanhar(num_op):
         LEFT JOIN operadores o ON o.matricula = a.operador
         WHERE a.num_op = ? ORDER BY a.data_hora_inicio DESC LIMIT 40""", (num_op,)) or []
 
-    return render_template_string(BASE_TEMPLATE,
-        conteudo=render_template_string(ACOMPANHAR_TEMPLATE,
-            op=op, fases=fases, historico=historico,
+    return pagina('acompanhar', op=op, fases=fases, historico=historico,
             saldo_total=saldo_total, progresso_total=progresso_total, analise=analise,
-            limite_parada=LIMITE_FASE_PARADA_H, horas_dia=HORAS_PRODUTIVAS_DIA),
-        aba='pcp', session=session)
+            limite_parada=LIMITE_FASE_PARADA_H, horas_dia=HORAS_PRODUTIVAS_DIA, aba='pcp', session=session)
 
 
 DIAS_UTEIS_SEMANA = 5
@@ -3938,41 +2086,6 @@ def _oee_hoje(cod):
     return round(disp * perf * qual * 100, 1)
 
 
-TV_TEMPLATE = """<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="30">
-<title>TV de Produção</title>
-<style>
-body{margin:0;background:#05080f;color:#e2e8f0;font-family:'Segoe UI',Arial,sans-serif;padding:18px}
-h1{margin:0 0 4px;font-size:26px;color:#4fc3f7}.sub{color:#78909c;font-size:13px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.m{border-radius:12px;padding:16px;background:#0d1b2a;border:2px solid #1a2a3a}
-.m.prod{border-color:#10b981}.m.par{border-color:#ef4444;background:#2a0f12;animation:p 1.4s ease-in-out infinite}
-@keyframes p{50%{opacity:.7}}
-.cod{font-size:28px;font-weight:900}.desc{color:#90a4ae;font-size:13px}
-.st{display:inline-block;margin:8px 0;padding:4px 10px;border-radius:6px;font-weight:800;font-size:14px}
-.prod .st{background:#065f46}.par .st{background:#b91c1c}.livre .st{background:#334155}
-.l{font-size:15px;margin-top:4px}.oee{font-size:34px;font-weight:900;font-family:monospace;margin-top:8px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
-.k{display:flex;gap:10px;flex-wrap:wrap}.k div{background:#0d1b2a;border:1px solid #1a2a3a;border-radius:8px;padding:8px 14px;text-align:center}
-.k b{display:block;font-size:22px}.k span{font-size:11px;color:#78909c}
-</style></head><body data-testid="tv-page">
-<div class="top"><div><h1>📺 Produção em Tempo Real</h1><div class="sub">Atualiza a cada 30 s · {{ agora.strftime('%d/%m/%Y %H:%M') }}</div></div>
-<div class="k"><div><b style="color:#10b981" data-testid="tv-total-prod">{{ cont.prod }}</b><span>Produzindo</span></div>
-<div><b style="color:#ef4444" data-testid="tv-total-par">{{ cont.par }}</b><span>Paradas</span></div>
-<div><b style="color:#94a3b8" data-testid="tv-total-livre">{{ cont.livre }}</b><span>Livres</span></div></div></div>
-<div class="grid">
-{% for m in maquinas %}
-<div class="m {{ m.classe }}" data-testid="tv-maquina-{{ m.codigo }}">
-  <div class="cod">{{ m.codigo }}</div><div class="desc">{{ m.descricao }}</div>
-  <div class="st">{{ m.status }}</div>
-  {% if m.parada %}<div class="l">🚨 {{ m.parada.motivo }} · <b>{{ m.parada.minutos }} min</b></div><div class="l">👤 {{ m.parada.operador }}</div>{% endif %}
-  {% if m.ap %}<div class="l">📋 {{ m.ap.num_op }} · Etapa {{ m.ap.numero_etapa }}</div><div class="l">👤 {{ m.ap.nome or m.ap.operador }} · ⏱ {{ m.ap.minutos }} min</div>{% endif %}
-  <div class="oee" style="color:{{ '#78909c' if m.oee is none else ('#10b981' if m.oee >= 75 else ('#f59e0b' if m.oee >= 50 else '#ef4444')) }}">{{ '—' if m.oee is none else m.oee ~ '%' }}</div><div class="desc">OEE de hoje</div>
-</div>
-{% endfor %}
-</div></body></html>"""
-
-
 @app.route('/pcp/tv')
 @login_required
 def pcp_tv():
@@ -3999,7 +2112,7 @@ def pcp_tv():
         cont[classe] += 1
         maquinas.append({'codigo': cod, 'descricao': m['descricao'], 'classe': classe, 'status': status,
                          'parada': andon.get(cod), 'ap': ativos.get(cod), 'oee': _oee_hoje(cod)})
-    return render_template_string(TV_TEMPLATE, maquinas=maquinas, cont=cont, agora=agora)
+    return render_template('tv.html', maquinas=maquinas, cont=cont, agora=agora)
 
 
 @app.route('/pcp/data_prometida/<num_op>', methods=['POST'])

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+{% include "_modal.css.html" %}
+
+<div class="card"><h3>⚙️ Gerenciar Cadastros</h3>
+<form method="GET" class="filter-row">
+  <input name="q" value="{{ q }}" placeholder="🔍 Buscar (nome, código, matrícula)" data-testid="ger-search">
+  <button class="btn btn-sm btn-primary" data-testid="btn-search-ger">Buscar</button>
+  <a class="btn btn-sm btn-warning" href="/supervisor/gerenciar" data-testid="btn-clear-ger">✖ Limpar</a>
+</form>
+
+<h4>👥 Operadores <button class="btn btn-sm btn-success" onclick="openM('modalOp')" data-testid="btn-add-op">+ Novo</button></h4>
+{% for o in operadores %}
+<div class="list-row">
+  <div class="info"><b>{{ o.matricula }}</b> — {{ o.nome }} <small>Turno {{ o.turno }} {% if o.papel %}· {{ o.papel }}{% endif %}</small></div>
+  <div class="act-btns">
+    <button class="btn btn-sm btn-primary" data-testid="btn-edit-op-{{ o.matricula }}"
+      onclick="fillEdit('modalEditOp',{matricula:'{{ o.matricula }}',nome:'{{ o.nome }}',turno:'{{ o.turno }}',papel:'{{ o.papel or "operador" }}'})">✏️</button>
+    <button class="btn btn-sm btn-warning" data-testid="btn-reset-{{ o.matricula }}"
+      onclick="fillEdit('modalReset',{matricula:'{{ o.matricula }}',nome:'{{ o.nome }}'})">🔑 Reset</button>
+    <form method="POST" action="/supervisor/operador/excluir/{{ o.matricula }}" style="display:inline"
+      onsubmit="return confirm('Desativar {{ o.matricula }}?')">
+      <button class="btn btn-sm btn-danger" data-testid="btn-del-op-{{ o.matricula }}">🗑️</button>
+    </form>
+  </div>
+</div>
+{% else %}<p style="color:#78909c;font-size:12px;">Nenhum operador.</p>{% endfor %}
+
+<h4 style="margin-top:20px;">🏭 Máquinas <button class="btn btn-sm btn-success" onclick="openM('modalMaq')" data-testid="btn-add-maq">+ Nova</button></h4>
+{% for m in maquinas %}
+<div class="list-row">
+  <div class="info"><b>{{ m.codigo_maquina }}</b> — {{ m.descricao }} <small>{{ m.status_operacional }}</small></div>
+  <div class="act-btns">
+    <button class="btn btn-sm btn-primary" data-testid="btn-edit-maq-{{ m.codigo_maquina }}"
+      onclick="fillEdit('modalEditMaq',{codigo:'{{ m.codigo_maquina }}',descricao:'{{ m.descricao }}'})">✏️</button>
+  </div>
+</div>
+{% else %}<p style="color:#78909c;font-size:12px;">Nenhuma máquina.</p>{% endfor %}
+
+<h4 style="margin-top:20px;">📐 Desenhos <button class="btn btn-sm btn-success" onclick="openM('modalDes')" data-testid="btn-add-des">+ Novo</button></h4>
+{% for d in desenhos %}
+<div class="list-row">
+  <div class="info"><b>{{ d.numero_desenho }}</b> — {{ d.nome_peca }}</div>
+  <div class="act-btns">
+    <button class="btn btn-sm btn-primary" data-testid="btn-edit-des-{{ d.numero_desenho }}"
+      onclick="fillEdit('modalEditDes',{numero:'{{ d.numero_desenho }}',nome_peca:'{{ d.nome_peca }}'})">✏️</button>
+  </div>
+</div>
+{% else %}<p style="color:#78909c;font-size:12px;">Nenhum desenho.</p>{% endfor %}
+<p style="margin-top:16px;"><a class="btn btn-sm btn-secondary" href="/supervisor/auditoria" data-testid="btn-audit">📜 Ver Auditoria de Mudanças</a></p>
+
+<h4 style="margin-top:20px;">📎 Anexos de Desenho (por OP)</h4>
+<p style="font-size:11px;color:#78909c;margin-bottom:8px;">PDF ou imagem do desenho técnico. Aparece na tela do operador.</p>
+{% for op in ops_anexo %}
+<div class="list-row">
+  <div class="info"><b>OP {{ op.num_op }}</b>
+    <small>{% if op.nome_arquivo %}📎 {{ op.nome_arquivo }} · <a href="/anexo/{{ op.num_op }}" target="_blank" style="color:#4fc3f7;">visualizar</a>{% else %}sem anexo{% endif %}</small></div>
+  <form method="POST" action="/supervisor/op/{{ op.num_op }}/anexo" enctype="multipart/form-data" style="display:flex;gap:5px;align-items:center;" data-testid="form-anexo-{{ op.num_op }}">
+    <input type="file" name="arquivo" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif" required style="font-size:11px;color:#78909c;max-width:180px;" data-testid="input-anexo-{{ op.num_op }}">
+    <button class="btn btn-sm btn-primary" data-testid="btn-upload-{{ op.num_op }}">⬆️</button>
+  </form>
+</div>
+{% else %}<p style="color:#78909c;font-size:12px;">Nenhuma OP aberta.</p>{% endfor %}
+</div>
+
+<!-- Modal Editar Operador -->
+<div class="modal-bg" id="modalEditOp"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalEditOp')" type="button">×</button>
+  <h3>✏️ Editar Operador</h3>
+  <form method="POST" id="formEditOp">
+    <div class="form-group"><label>Matrícula</label><input name="matricula" readonly style="opacity:.6"></div>
+    <div class="form-group"><label>Nome</label><input name="nome" required data-testid="edit-op-nome"></div>
+    <div class="form-group"><label>Turno</label>
+      <select name="turno"><option>Turno A</option><option>Turno B</option><option>Turno C</option></select></div>
+    <div class="form-group"><label>Papel</label>
+      <select name="papel"><option value="operador">operador</option><option value="pcp">pcp</option><option value="supervisor">supervisor</option>{% if session.get('papel') == 'admin' %}<option value="admin">admin</option>{% endif %}</select></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-edit-op">Salvar</button>
+  </form>
+</div></div>
+<script>
+document.getElementById('formEditOp').addEventListener('submit',function(e){
+  e.preventDefault();
+  var m=this.matricula.value;
+  this.action='/supervisor/operador/editar/'+m;
+  this.submit();
+});
+</script>
+
+<!-- Modal Editar Máquina -->
+<div class="modal-bg" id="modalEditMaq"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalEditMaq')" type="button">×</button>
+  <h3>✏️ Editar Máquina</h3>
+  <form method="POST" id="formEditMaq">
+    <div class="form-group"><label>Código</label><input name="codigo" readonly style="opacity:.6"></div>
+    <div class="form-group"><label>Descrição</label><input name="descricao" required data-testid="edit-maq-desc"></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-edit-maq">Salvar</button>
+  </form>
+</div></div>
+<script>
+document.getElementById('formEditMaq').addEventListener('submit',function(e){
+  e.preventDefault();
+  var c=this.codigo.value;
+  this.action='/supervisor/maquina/editar/'+encodeURIComponent(c);
+  this.submit();
+});
+</script>
+
+<!-- Modal Editar Desenho -->
+<div class="modal-bg" id="modalEditDes"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalEditDes')" type="button">×</button>
+  <h3>✏️ Editar Desenho</h3>
+  <form method="POST" id="formEditDes">
+    <div class="form-group"><label>Número</label><input name="numero" readonly style="opacity:.6"></div>
+    <div class="form-group"><label>Nome da Peça</label><input name="nome_peca" required data-testid="edit-des-nome"></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-edit-des">Salvar</button>
+  </form>
+</div></div>
+<script>
+document.getElementById('formEditDes').addEventListener('submit',function(e){
+  e.preventDefault();
+  var n=this.numero.value;
+  this.action='/supervisor/desenho/editar/'+encodeURIComponent(n);
+  this.submit();
+});
+</script>
+
+<!-- Modal Operador -->
+<div class="modal-bg" id="modalOp"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalOp')" type="button">×</button>
+  <h3>➕ Novo Operador</h3>
+  <form method="POST" action="/supervisor/operador">
+    <div class="form-group"><label>Matrícula</label><input name="matricula" required data-testid="new-op-mat"></div>
+    <div class="form-group"><label>Nome</label><input name="nome" required data-testid="new-op-nome"></div>
+    <div class="form-group"><label>Turno</label>
+      <select name="turno"><option>Turno A</option><option>Turno B</option><option>Turno C</option></select></div>
+    <div class="form-group"><label>Senha inicial</label><input name="senha" required minlength="4" data-testid="new-op-senha"></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-op">Salvar</button>
+  </form>
+</div></div>
+
+<!-- Modal Reset Senha -->
+<div class="modal-bg" id="modalReset"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalReset')" type="button">×</button>
+  <h3>🔑 Redefinir Senha</h3>
+  <form method="POST" id="formReset">
+    <div class="form-group"><label>Operador</label><input name="nome" readonly style="opacity:.7"></div>
+    <input type="hidden" name="matricula">
+    <div class="form-group"><label>Nova senha (min. 4)</label><input name="nova_senha" required minlength="4" data-testid="reset-senha-input"></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-reset">Redefinir</button>
+  </form>
+</div></div>
+<script>
+document.getElementById('formReset').addEventListener('submit',function(e){
+  e.preventDefault();
+  var mat=this.matricula.value;
+  this.action='/supervisor/operador/reset/'+mat;
+  this.submit();
+});
+</script>
+
+<!-- Modal Máquina -->
+<div class="modal-bg" id="modalMaq"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalMaq')" type="button">×</button>
+  <h3>➕ Nova Máquina</h3>
+  <form method="POST" action="/supervisor/maquina">
+    <div class="form-group"><label>Código</label><input name="codigo_maquina" required data-testid="new-maq-cod"></div>
+    <div class="form-group"><label>Descrição</label><input name="descricao" required data-testid="new-maq-desc"></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-maq">Salvar</button>
+  </form>
+</div></div>
+
+<!-- Modal Desenho -->
+<div class="modal-bg" id="modalDes"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('modalDes')" type="button">×</button>
+  <h3>➕ Novo Desenho</h3>
+  <form method="POST" action="/supervisor/desenho">
+    <div class="form-group"><label>Número</label><input name="numero_desenho" required data-testid="new-des-num"></div>
+    <div class="form-group"><label>Nome da Peça</label><input name="nome_peca" required data-testid="new-des-nome"></div>
+    <button class="btn btn-sm btn-success" data-testid="btn-save-des">Salvar</button>
+  </form>
+</div></div>
+{% endblock %}

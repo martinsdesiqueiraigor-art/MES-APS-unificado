@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="card">
+    <h3>📋 Programar Nova OP</h3>
+    <form method="POST" action="/pcp/nova">
+        <div class="form-group">
+            <label>Código da OP</label>
+            <input type="text" name="num_op" placeholder="Ex: OP-010" required>
+        </div>
+        <div class="form-group">
+            <label>Desenho</label>
+            <select name="numero_desenho" required>
+                {% for d in desenhos %}
+                <option value="{{ d.numero_desenho }}">{{ d.numero_desenho }} - {{ d.nome_peca }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Meta Total</label>
+            <input type="number" name="meta_total" required min="1">
+        </div>
+        <div class="form-group">
+            <label>Data prometida ao cliente (opcional)</label>
+            <input type="date" name="data_prometida" data-testid="pcp-nova-data-prometida">
+        </div>
+        <button type="submit" class="btn btn-primary">⚡ CRIAR OP</button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>📊 OPs em Andamento</h3>
+    {% if ops %}
+    <div style="overflow-x:auto;">
+    <table class="table">
+        <thead><tr><th>OP</th><th>Meta</th><th>Fases</th><th>Progresso</th><th>Previsão</th><th>Ações</th></tr></thead>
+        <tbody>
+        {% for op in ops %}
+        <tr>
+            <td><strong>{{ op.num_op }}</strong></td>
+            <td>{{ op.meta_total }}</td>
+            <td data-testid="pcp-fases-{{ op.num_op }}">
+                {% set an = analise_por_op.get(op.num_op) %}
+                {% for f in an.fases %}
+                <span data-testid="pcp-fase-chip-{{ op.num_op }}-{{ f.numero_etapa }}" title="Etapa {{ f.numero_etapa }} - {{ f.descricao_etapa }}: {{ 'PARADA há ' ~ f.horas_sem ~ 'h' if f.parada else f.estado }}" style="display:inline-block;padding:2px 6px;margin:1px;border-radius:4px;font-size:10px;font-weight:700;background:{{ '#b91c1c' if f.parada else ('#065f46' if f.estado == 'Concluída' else ('#b45309' if f.estado == 'Em produção' else '#1e293b')) }};color:#fff;">{% if f.parada %}🛑 {% endif %}{{ f.numero_etapa }} {{ f.descricao_etapa[:10] }}</span>
+                {% endfor %}
+            </td>
+            <td>
+                {% set nf = an.fases|length %}
+                {% set progresso = ((op.meta_total * nf - op.saldo_total) / (op.meta_total * nf) * 100)|round(1) if op.meta_total > 0 and nf > 0 else 0 %}
+                <div class="progress-bar">
+                    <div class="fill" style="width:{{ progresso if progresso >= 0 else 0 }}%; background:{% if progresso >= 100 %}#4CAF50{% elif progresso >= 50 %}#FF9800{% else %}#2196F3{% endif %};"></div>
+                </div>
+                <span style="font-size:10px;color:#78909c;" data-testid="pcp-progresso-{{ op.num_op }}">{{ progresso if progresso >= 0 else 0 }}%</span>
+            </td>
+            <td data-testid="pcp-previsao-{{ op.num_op }}" style="font-size:11px;">
+                {% if an.previsao %}<b style="color:{{ '#ef4444' if an.atrasada else '#4fc3f7' }};">{{ an.previsao.strftime('%d/%m %H:%M') }}</b><br><span style="color:#78909c;font-size:10px;">{{ an.horas_restantes }}h máq.</span>{% else %}<span style="color:#78909c;">—</span>{% endif %}
+                {% if an.data_prometida %}<br><span data-testid="pcp-prometida-{{ op.num_op }}" style="font-size:10px;{{ 'color:#fff;background:#b91c1c;padding:1px 4px;border-radius:3px;font-weight:700;' if an.atrasada else 'color:#a7f3d0;' }}">{{ '⚠ ATRASO · ' if an.atrasada else '' }}prom. {{ an.data_prometida.strftime('%d/%m') }}</span>{% endif %}
+            </td>
+            <td>
+                <a href="/pcp/acompanhar/{{ op.num_op }}" data-testid="pcp-acompanhar-{{ op.num_op }}" class="btn btn-sm btn-primary" style="display:inline-block;width:auto;padding:3px 8px;text-decoration:none;">🎯 Fases</a>
+                <a href="/pcp/imprimir/{{ op.num_op }}" target="_blank" class="btn btn-sm btn-info" style="display:inline-block;width:auto;padding:3px 8px;text-decoration:none;">🖨️</a>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="text-muted">Nenhuma OP em andamento</p>
+    {% endif %}
+</div>
+
+<div class="card" data-testid="pcp-carga-maquinas">
+    <h3>🏭 Carga por Máquina (próximos {{ dias_semana }} dias úteis)</h3>
+    <p style="font-size:11px;color:#78909c;margin-bottom:8px;">Horas programadas (saldo das fases abertas × tempo de ciclo) ÷ capacidade de {{ capacidade }}h ({{ horas_dia }}h/dia).</p>
+    {% for c in carga %}
+    <div data-testid="carga-{{ c.maquina }}" style="margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span><b>{{ c.maquina }}</b> {{ c.descricao }}</span><span style="color:{{ '#ef4444' if c.pct > 100 else ('#f59e0b' if c.pct > 80 else '#10b981') }};font-weight:700;">{{ c.horas }}h · {{ c.pct }}%{% if c.pct > 100 %} ⚠ GARGALO{% endif %}</span></div>
+        <div class="progress-bar"><div class="fill" style="width:{{ [c.pct, 100]|min }}%;background:{{ '#ef4444' if c.pct > 100 else ('#f59e0b' if c.pct > 80 else '#10b981') }};"></div></div>
+    </div>
+    {% else %}<p class="text-muted">Sem carga programada</p>{% endfor %}
+</div>
+{% endblock %}

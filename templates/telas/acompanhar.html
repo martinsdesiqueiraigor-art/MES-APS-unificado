@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+{% include "_modal.css.html" %}
+
+<div class="card">
+  <h3>🎯 Acompanhamento da OP {{ op.num_op }}</h3>
+  <div class="row-flex">
+    <div class="metric"><div class="v">{{ op.numero_desenho }}</div><div class="l">Desenho</div></div>
+    <div class="metric ok"><div class="v">{{ progresso_total }}%</div><div class="l">Progresso Total</div></div>
+    <div class="metric"><div class="v">{{ op.meta_total }}</div><div class="l">Meta (peças)</div></div>
+    <div class="metric warn"><div class="v">{{ saldo_total }}</div><div class="l">Saldo nas Fases</div></div>
+    <div class="metric"><div class="v" style="font-size:14px;">{{ op.data_criacao }}</div><div class="l">Criada em</div></div>
+    <div class="metric" data-testid="acompanhar-previsao"><div class="v" style="font-size:14px;">{{ analise.previsao.strftime('%d/%m/%Y %H:%M') if analise.previsao else '—' }}</div><div class="l">Previsão de entrega · {{ analise.horas_restantes }}h máq.</div></div>
+  </div>
+  <form method="POST" action="/pcp/data_prometida/{{ op.num_op }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;">
+    <label style="font-size:12px;color:#90caf9;">📅 Data prometida ao cliente:</label>
+    <input type="date" name="data_prometida" value="{{ analise.data_prometida.strftime('%Y-%m-%d') if analise.data_prometida else '' }}" data-testid="acompanhar-data-prometida" style="width:auto;">
+    <button class="btn btn-sm btn-info" style="width:auto;padding:5px 10px;" data-testid="acompanhar-salvar-prometida">Salvar</button>
+    {% if analise.atrasada %}<span data-testid="acompanhar-atraso" style="background:#b91c1c;color:#fff;padding:4px 8px;border-radius:4px;font-size:11px;font-weight:700;">⚠ Previsão passa da data prometida</span>{% elif analise.data_prometida %}<span style="color:#10b981;font-size:11px;font-weight:700;">✔ Dentro do prazo</span>{% endif %}
+  </form>
+  <small style="color:#78909c;font-size:10px;">Previsão = saldo de cada fase × tempo de ciclo do roteiro, considerando {{ horas_dia }}h produtivas/dia.</small>
+  {% if analise.paradas %}<div data-testid="acompanhar-alerta-parada" style="margin-top:10px;padding:10px;border-radius:6px;background:#7f1d1d;color:#fecaca;font-size:12px;font-weight:700;">🛑 {{ analise.paradas }} fase(s) sem apontamento há mais de {{ limite_parada }}h</div>{% endif %}
+  <a class="btn btn-sm btn-info" href="/pcp" data-testid="acompanhar-voltar-btn" style="display:inline-block;width:auto;text-decoration:none;margin-top:10px;padding:6px 12px;">← Voltar ao PCP</a>
+</div>
+
+<div class="card">
+  <h3>🛤️ Fases da OP (Roteiro)</h3>
+  {% for e in fases %}
+  <div class="list-row" data-testid="fase-{{ e.numero_etapa }}" style="border-left:4px solid {{ '#ef4444' if e.parada else ('#10b981' if e.status == 'Concluída' else ('#f59e0b' if e.em_producao else '#334155')) }};{{ 'background:#2a0f12;' if e.parada else '' }}">
+    <div class="info">
+      <b>Etapa {{ e.numero_etapa }} — {{ e.descricao }}</b>
+      <small>
+        {% if e.status == 'Concluída' %}<span class="badge b-ok">✅ Concluída</span>
+        {% elif e.em_producao %}<span class="badge b-pend">🔄 Em produção</span>
+        {% else %}<span class="badge b-late">⏳ Pendente</span>{% endif %}
+        {% if e.parada %}<span class="badge b-late" data-testid="fase-parada-{{ e.numero_etapa }}" style="background:#b91c1c;color:#fff;">🛑 PARADA há {{ e.horas_sem }}h</span>{% endif %}
+        {% if e.em_producao %}
+          &nbsp;· <span class="pulse-dot" style="color:#10b981;">●</span>
+          {% for a in e.ativos %}{{ a.nome or a.operador }} ({{ a.codigo_maquina }}){% if not loop.last %}, {% endif %}{% endfor %}
+        {% endif %}
+      </small>
+      {% if e.pendentes > 0 %}<small style="color:#c7d2fe;">⚠️ {{ e.pendentes }} apontamento(s) aguardando validação</small>{% endif %}
+    </div>
+    <div style="text-align:right;min-width:140px;">
+      <div style="font-family:monospace;font-size:13px;color:#e2e8f0;">{{ e.produzidas }} feitas · {{ e.refugo }} refugo</div>
+      <div class="bar" style="margin-top:4px;width:140px;"><span style="width:{{ e.pct }}%"></span></div>
+      <small style="color:#78909c;font-size:10px;">{{ e.pct }}% da fase</small>
+    </div>
+  </div>
+  {% else %}<p style="color:#78909c;font-size:12px;">OP sem roteiro de fases.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h3>📜 Histórico de Apontamentos desta OP</h3>
+  <div style="overflow-x:auto;"><table class="rep" data-testid="acompanhar-historico">
+  <tr><th>Etapa</th><th>Operador</th><th>Máquina</th><th>Boas</th><th>Refugo</th><th>Início</th><th>Fim</th><th>Status</th></tr>
+  {% for h in historico %}
+  <tr>
+    <td>{{ h.numero_etapa }}</td><td>{{ h.nome_op or h.operador }}</td><td>{{ h.codigo_maquina }}</td>
+    <td>{{ h.qtd_boas or '-' }}</td><td>{{ h.refugo or 0 }}</td>
+    <td style="font-size:11px;">{{ (h.data_hora_inicio or '')[:16] }}</td>
+    <td style="font-size:11px;">{{ (h.data_hora_fim or '')[:16] if h.data_hora_fim else '<b style=color:#10b981>EM CURSO</b>'|safe }}</td>
+    <td><span class="badge {% if (h.status_aprovacao or 'ok')=='pendente' %}b-pend{% elif h.status_aprovacao=='rejeitado' %}b-late{% else %}b-ok{% endif %}">{{ h.status_aprovacao or 'ok' }}</span></td>
+  </tr>
+  {% else %}<tr><td colspan="8" style="text-align:center;color:#78909c;padding:20px;">Nenhum apontamento ainda</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

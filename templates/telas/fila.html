@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+
+<div class="card"><h3>✅ Fila de Validação (Fase 2)</h3>
+<p style="font-size:11px;color:#78909c;margin-bottom:10px;">Apontamentos com refugo acima do saldo ou fechados automaticamente no fim de turno.</p>
+<form method="POST" action="/supervisor/auto-close" style="margin-bottom:14px;">
+  <button type="submit" data-testid="btn-auto-close" class="btn btn-sm btn-warning">🌙 Executar Fechamento Automático (fim de turno)</button>
+</form>
+<table class="rep">
+<tr><th>OP</th><th>Etapa</th><th>Operador</th><th>Boas</th><th>Refugo</th><th>Justificativa</th><th>Auto?</th><th>Ações</th></tr>
+{% for a in pendentes %}
+<tr>
+  <td>{{ a.num_op }}</td><td>{{ a.numero_etapa }}</td><td>{{ a.operador }}</td>
+  <td>{{ a.qtd_boas or 0 }}</td><td>{{ a.refugo or 0 }}</td>
+  <td style="max-width:200px;font-size:11px;">{{ a.justificativa_sucata or '-' }}</td>
+  <td>{% if a.auto_fechado %}<span class="badge b-pend">Auto</span>{% else %}-{% endif %}</td>
+  <td>
+    <form method="POST" action="/supervisor/aprovar/{{ a.id }}" style="display:inline;">
+      <input type="hidden" name="decisao" value="aprovar">
+      <button class="btn btn-sm btn-success" data-testid="btn-aprovar-{{ a.id }}">✔️</button>
+    </form>
+    <form method="POST" action="/supervisor/aprovar/{{ a.id }}" style="display:inline;">
+      <input type="hidden" name="decisao" value="rejeitar">
+      <button class="btn btn-sm btn-danger" data-testid="btn-rejeitar-{{ a.id }}">✖️</button>
+    </form>
+  </td>
+</tr>
+{% else %}<tr><td colspan="8" style="text-align:center;color:#78909c;padding:20px;">Nenhum item pendente 🎉</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

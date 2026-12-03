@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="card">
+    <h3>🔍 Consultar Ordem de Produção</h3>
+    <form method="POST" action="/supervisor/consulta/buscar">
+        <div class="form-group">
+            <label>Número da OP</label>
+            <select name="num_op" required>
+                <option value="">-- Selecione --</option>
+                {% for op in ops %}
+                <option value="{{ op.num_op }}">{{ op.num_op }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">🔍 Buscar</button>
+    </form>
+</div>
+
+{% if op_detalhes %}
+<div class="card" style="border-top: 4px solid #4fc3f7;">
+    <h3>📋 Informações da OP</h3>
+    <div class="grid-2">
+        <div><strong>OP:</strong> {{ op_detalhes.num_op }}</div>
+        <div><strong>Desenho:</strong> {{ op_detalhes.numero_desenho }} - {{ op_detalhes.nome_peca }}</div>
+        <div><strong>Meta:</strong> {{ op_detalhes.meta_total }} peças</div>
+        <div><strong>Status:</strong> <span class="badge {% if op_detalhes.status_geral == 'Concluída' %}badge-success{% else %}badge-warning{% endif %}">{{ op_detalhes.status_geral }}</span></div>
+        <div><strong>Data Criação:</strong> {{ op_detalhes.data_criacao }}</div>
+        <div><strong>Progresso:</strong> {{ progresso }}%</div>
+    </div>
+</div>
+
+<div class="card">
+    <h3>📊 Apontamentos da OP</h3>
+    {% if apontamentos %}
+    <table class="table">
+        <thead><tr><th>Data</th><th>Operador</th><th>Etapa</th><th>Peças</th><th>Refugo</th><th>Máquina</th></tr></thead>
+        <tbody>
+        {% for a in apontamentos %}
+        <tr>
+            <td>{{ a.data_hora_inicio[8:10] }}/{{ a.data_hora_inicio[5:7] }}/{{ a.data_hora_inicio[0:4] }}</td>
+            <td>{{ a.operador_nome or a.operador }}</td>
+            <td>Etapa {{ a.numero_etapa }}</td>
+            <td><strong>{{ a.qtd_boas }}</strong></td>
+            <td>{{ a.refugo or 0 }}</td>
+            <td>{{ a.codigo_maquina }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div class="grid-2" style="margin-top:10px;">
+        <div class="metric-card">
+            <div class="value" style="color:#81c784;">{{ total_apontamentos|sum(attribute='qtd_boas') }}</div>
+            <div class="label">Total Produzido</div>
+        </div>
+        <div class="metric-card">
+            <div class="value" style="color:#ef9a9a;">{{ total_apontamentos|sum(attribute='refugo') }}</div>
+            <div class="label">Total Refugo</div>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted">Nenhum apontamento registrado para esta OP</p>
+    {% endif %}
+    
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="/pcp/imprimir/{{ op_detalhes.num_op }}" target="_blank" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">🖨️ Imprimir OP</a>
+        <a href="/relatorio/csv/op/{{ op_detalhes.num_op }}" class="btn btn-sm btn-primary" style="flex:1;text-align:center;text-decoration:none;">📥 Exportar CSV</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

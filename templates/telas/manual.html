@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+
+<div class="card"><h3>📖 Manual do Sistema</h3>
+
+<h4>🔐 1. Acesso ao Sistema</h4>
+<table class="rep">
+<tr><td><b>Matrícula</b></td><td>Entre com matrícula + senha. Senhas são guardadas com bcrypt. Após {{ max_tent }} erros seguidos a matrícula fica bloqueada por {{ bloqueio_min }} min. Contas novas ou com senha redefinida exigem troca de senha no primeiro acesso.</td></tr>
+<tr><td><b>Papéis</b></td><td><b>Operador</b> (apontamento), <b>PCP</b> (planejamento), <b>Supervisor</b> (gestão) e <b>Admin</b> (tudo do supervisor + backup/restauração e desativar usuários).</td></tr>
+</table>
+
+<h4>🧑‍🔧 2. Rotina do Operador</h4>
+<table class="rep">
+<tr><td>① Iniciar</td><td>Na aba 🧑‍🔧 OP, escolha a <b>OP e etapa</b>, a <b>máquina</b> e clique <b>▶ Iniciar</b>. O cronômetro verde começa a rodar e fica visível o tempo todo.</td></tr>
+<tr><td>② Durante</td><td>Se a máquina parar, use <b>🔴 Disparar Parada</b> escolhendo o motivo. Paradas com ≥ {{ min_stop }} min exigem comentário ao retomar.</td></tr>
+<tr><td>③ Fechar</td><td>Clique <b>📦 Fechar</b>, informe <b>peças boas</b> e <b>refugo</b>. Se o refugo passar do saldo da OP, escreva a <b>justificativa</b> — o apontamento vai para aprovação do supervisor.</td></tr>
+<tr><td>④ Desenho</td><td>No cartão <b>📎 Desenho da OP</b>, abra o PDF/imagem do desenho técnico anexado pelo supervisor.</td></tr>
+</table>
+
+<h4>👮 3. Rotina do Supervisor / PCP</h4>
+<table class="rep">
+<tr><td>✅ Fila</td><td>Apontamentos com refugo acima do saldo ou fechados automaticamente aparecem aqui. O <b>badge vermelho piscando</b> no menu mostra a quantidade pendente. Aprove ✔️ para descontar o saldo ou rejeite ✖️.</td></tr>
+<tr><td>🌙 Fim de turno</td><td>Use <b>Executar Fechamento Automático</b> na Fila para fechar tudo que ficou aberto (vai para validação).</td></tr>
+<tr><td>📋 PCP</td><td>Crie OPs com roteiro de etapas, máquina, quantidade e <b>data prometida</b>. A previsão fica vermelha com <b>⚠ ATRASO</b> quando passa da data prometida. O card <b>Carga por Máquina</b> mostra horas programadas × capacidade da semana (acima de 100% = gargalo).</td></tr>
+<tr><td>🚨 Andon</td><td>Quando o operador dispara uma parada, o supervisor vê uma faixa vermelha no topo com máquina, motivo e tempo correndo, e ouve um alerta sonoro.</td></tr>
+<tr><td>📺 TV</td><td>A aba <b>TV</b> abre uma tela cheia para a fábrica com o status de cada máquina (produzindo, parada, livre), OP atual, operador e OEE de hoje. Atualiza sozinha a cada 30 s.</td></tr>
+<tr><td>📊 Relat.</td><td>OEE por máquina, Pareto de paradas, Aging de OPs e Produtividade — com filtros de período/máquina e exportação em <b>CSV, Excel e PDF</b>.</td></tr>
+<tr><td>⚙️ Gerenciar</td><td>Cadastre/editar operadores (✏️), reset de senha (🔑), máquinas, desenhos, <b>anexo de desenho na OP</b> (📎) .</td></tr>
+<tr><td>❤️ Saúde</td><td>Tamanho do DB, pendências, último backup. <b>Alerta vermelho</b> se o backup tiver mais de 24h — o backup também roda sozinho quando atrasa.</td></tr>
+<tr><td>📚 Histórico</td><td>Todos os apontamentos com busca, filtro de período/status e paginação.</td></tr>
+<tr><td>📜 Auditoria</td><td>Em Gerenciar → ver quem editou o quê, com o valor antes → depois.</td></tr>
+</table>
+
+<h4>💡 Dicas</h4>
+<table class="rep">
+<tr><td>🔒</td><td>A sessão expira após {{ sessao_h }} h; depois basta entrar de novo.</td></tr>
+<tr><td>💾</td><td>Backup automático: no login do sistema e sempre que o último tiver mais de 24h.</td></tr>
+<tr><td>📱</td><td>O sistema funciona em tablet/celular do chão de fábrica — os cronômetros e botões são grandes de propósito.</td></tr>
+</table>
+</div>
+{% endblock %}

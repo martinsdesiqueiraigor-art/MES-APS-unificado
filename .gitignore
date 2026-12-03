@@ -10,3 +10,4 @@ backups/
 uploads/
 .secret_key
 .pytest_cache/
+.superpowers/

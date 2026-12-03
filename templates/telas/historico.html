@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+
+<div class="card"><h3>📚 Histórico de Apontamentos</h3>
+<form method="GET" class="filter-row">
+  <input name="q" value="{{ q }}" placeholder="🔍 OP, operador, máquina" data-testid="hist-search">
+  <input type="date" name="date_from" value="{{ date_from }}" data-testid="hist-date-from">
+  <input type="date" name="date_to" value="{{ date_to }}" data-testid="hist-date-to">
+  <select name="status" data-testid="hist-status">
+    <option value="">Todos status</option>
+    <option value="ok" {% if status=='ok' %}selected{% endif %}>OK</option>
+    <option value="pendente" {% if status=='pendente' %}selected{% endif %}>Pendente</option>
+    <option value="aprovado" {% if status=='aprovado' %}selected{% endif %}>Aprovado</option>
+    <option value="rejeitado" {% if status=='rejeitado' %}selected{% endif %}>Rejeitado</option>
+  </select>
+  <button class="btn btn-sm btn-primary" data-testid="btn-hist-filter">Filtrar</button>
+</form>
+<p style="font-size:11px;color:#78909c;">Total: {{ total }} · Página {{ page }}/{{ total_pages }}</p>
+<table class="rep">
+<tr><th>ID</th><th>OP</th><th>Etapa</th><th>Operador</th><th>Máquina</th><th>Boas</th><th>Refugo</th><th>Início</th><th>Status</th></tr>
+{% for r in rows %}
+<tr>
+  <td>{{ r.id }}</td><td>{{ r.num_op }}</td><td>{{ r.numero_etapa }}</td>
+  <td>{{ r.operador }}</td><td>{{ r.codigo_maquina }}</td>
+  <td>{{ r.qtd_boas or '-' }}</td><td>{{ r.refugo or 0 }}</td>
+  <td style="font-size:11px;">{{ (r.data_hora_inicio or '')[:16] }}</td>
+  <td><span class="badge {% if r.status_aprovacao=='pendente' %}b-pend{% elif r.status_aprovacao=='rejeitado' %}b-late{% else %}b-ok{% endif %}">{{ r.status_aprovacao or 'ok' }}</span></td>
+</tr>
+{% else %}<tr><td colspan="9" style="text-align:center;color:#78909c;padding:20px;">Nenhum registro</td></tr>{% endfor %}
+</table>
+<div class="pagination">
+  {% if page > 1 %}<a href="?{{ qs }}&page={{ page-1 }}" data-testid="pag-prev">‹ Anterior</a>{% endif %}
+  <span class="cur">{{ page }}</span>
+  {% if page < total_pages %}<a href="?{{ qs }}&page={{ page+1 }}" data-testid="pag-next">Próxima ›</a>{% endif %}
+</div>
+</div>
+{% endblock %}

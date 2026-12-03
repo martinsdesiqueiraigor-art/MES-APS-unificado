@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="card" style="border-top: 4px solid #ff9800;">
+    <h3>⚙️ Gerenciar Roteiros</h3>
+    
+    <form method="GET" action="/supervisor/roteiro/gerenciar">
+        <div class="form-group">
+            <label>Filtrar por Desenho</label>
+            <select name="numero_desenho" onchange="this.form.submit()">
+                <option value="">-- Todos --</option>
+                {% for d in desenhos %}
+                <option value="{{ d.numero_desenho }}" {% if filtro == d.numero_desenho %}selected{% endif %}>
+                    {{ d.numero_desenho }} - {{ d.nome_peca }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+    
+    {% if roteiros_filtrados %}
+    <table class="table">
+        <thead><tr><th>Desenho</th><th>Etapa</th><th>Descrição</th><th>Máquina</th><th>Tempo</th><th>Ações</th></tr></thead>
+        <tbody>
+        {% for r in roteiros_filtrados %}
+        <tr>
+            <td>{{ r.numero_desenho }}</td>
+            <td>{{ r.numero_etapa }}</td>
+            <td>{{ r.descricao_etapa }}</td>
+            <td>{{ r.codigo_maquina_padrao }}</td>
+            <td>{{ r.tempo_ciclo_minutos }} min</td>
+            <td>
+                <button onclick="editarRoteiro({{ r.id }})" class="btn btn-sm btn-warning">✏️</button>
+                <form method="POST" action="/supervisor/roteiro/excluir/{{ r.id }}" style="display:inline;" onsubmit="return confirm('Excluir esta etapa?')">
+                    <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted">Nenhum roteiro encontrado</p>
+    {% endif %}
+</div>
+
+<!-- Modal Edição -->
+<div id="modalEditar" class="modal-overlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:1000;justify-content:center;align-items:center;">
+    <div class="modal" style="background:#111927;padding:20px;border-radius:10px;max-width:400px;width:90%;">
+        <h3 style="color:#4fc3f7;">✏️ Editar Etapa</h3>
+        <form id="formEditarRoteiro" method="POST">
+            <input type="hidden" name="id" id="edit_id">
+            <div class="form-group">
+                <label>Descrição</label>
+                <input type="text" name="descricao_etapa" id="edit_descricao" required>
+            </div>
+            <div class="form-group">
+                <label>Máquina</label>
+                <input type="text" name="codigo_maquina_padrao" id="edit_maquina" required>
+            </div>
+            <div class="form-group">
+                <label>Tempo (min)</label>
+                <input type="number" step="0.1" name="tempo_ciclo_minutos" id="edit_tempo" required>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:10px;">
+                <button type="submit" class="btn btn-success" style="flex:1;">💾 Salvar</button>
+                <button type="button" onclick="fecharModalEditar()" class="btn btn-danger" style="flex:1;">❌ Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function editarRoteiro(id) {
+    // Buscar dados via fetch
+    fetch('/supervisor/api/roteiro/' + id)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('edit_id').value = data.id;
+            document.getElementById('edit_descricao').value = data.descricao_etapa;
+            document.getElementById('edit_maquina').value = data.codigo_maquina_padrao;
+            document.getElementById('edit_tempo').value = data.tempo_ciclo_minutos;
+            document.getElementById('formEditarRoteiro').action = '/supervisor/roteiro/editar/' + data.id;
+            document.getElementById('modalEditar').style.display = 'flex';
+        });
+}
+
+function fecharModalEditar() {
+    document.getElementById('modalEditar').style.display = 'none';
+}
+
+// Fechar modal clicando fora
+document.addEventListener('click', function(e) {
+    if (e.target.classList.contains('modal-overlay')) {
+        e.target.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% include "_fase.css.html" %}
+
+    <div class="card"><h3>📜 Auditoria de Mudanças</h3>
+    <p style="font-size:11px;color:#78909c;">Total: {{ total }} · Página {{ page }}/{{ total_pages }}</p>
+    <table class="rep"><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th><th>Detalhes</th></tr>
+    {% for r in rows %}<tr>
+      <td style="font-size:11px;">{{ r.data_hora }}</td><td>{{ r.usuario }}</td>
+      <td><span class="badge b-pend">{{ r.acao }}</span></td><td>{{ r.entidade }}</td>
+      <td>{{ r.entidade_id }}</td><td style="font-size:11px;">{{ r.detalhes or '-' }}</td>
+    </tr>{% endfor %}</table>
+    <div class="pagination">
+      {% if page > 1 %}<a href="?page={{ page-1 }}">‹</a>{% endif %}
+      <span class="cur">{{ page }}</span>
+      {% if page < total_pages %}<a href="?page={{ page+1 }}">›</a>{% endif %}
+    </div></div>
+{% endblock %}

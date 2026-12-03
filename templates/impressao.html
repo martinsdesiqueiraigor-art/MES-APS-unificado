@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Ordem de Produção - {{ op.num_op }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Courier New', monospace;
+            background: #fff;
+            color: #000;
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 20px; margin-bottom: 30px; }
+        .header h1 { font-size: 24px; }
+        .header .sub { font-size: 14px; color: #666; }
+        
+        .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 30px; }
+        .info .label { font-weight: bold; }
+        
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { padding: 8px 12px; text-align: left; border: 1px solid #000; }
+        th { background: #f0f0f0; font-weight: bold; }
+        
+        .footer { margin-top: 40px; border-top: 2px solid #000; padding-top: 20px; text-align: center; }
+        .assinatura { margin-top: 30px; }
+        .assinatura .line { border-top: 1px solid #000; width: 300px; margin: 5px auto; }
+        
+        .no-print { display: none; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 MES / APS</h1>
+        <div class="sub">ORDEM DE PRODUÇÃO</div>
+    </div>
+    
+    <div class="info">
+        <div><span class="label">OP:</span> {{ op.num_op }}</div>
+        <div><span class="label">Desenho:</span> {{ op.numero_desenho }} - {{ op.nome_peca }}</div>
+        <div><span class="label">Quantidade:</span> {{ op.meta_total }} peças</div>
+        <div><span class="label">Status:</span> {{ op.status_geral }}</div>
+        <div><span class="label">Data Criação:</span> {{ op.data_criacao }}</div>
+        <div><span class="label">Progresso:</span> {{ progresso }}%</div>
+    </div>
+    
+    <h3>📋 ROTEIRO DE FABRICAÇÃO</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Etapa</th>
+                <th>Operação</th>
+                <th>Máquina</th>
+                <th>Tempo (min)</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in etapas %}
+            <tr>
+                <td>{{ e.numero_etapa }}</td>
+                <td>{{ e.descricao_etapa }}</td>
+                <td>{{ e.codigo_maquina_padrao or '-' }}</td>
+                <td>{{ e.tempo_ciclo_minutos or '-' }}</td>
+                <td>
+                    {% if e.status_execucao == 'Concluída' %}✅ Concluída
+                    {% elif e.status_execucao == 'Em Execução' %}🔄 Em Execução
+                    {% else %}⏳ Pendente{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div style="margin-top:20px;">
+        <strong>Total de Operações:</strong> {{ etapas|length }}<br>
+        <strong>Tempo Total Estimado:</strong> {{ tempo_total }} minutos
+    </div>
+    
+    <div class="footer">
+        <div class="assinatura">
+            <div class="line"></div>
+            <div style="font-size:12px;color:#666;">Assinatura do Supervisor</div>
+        </div>
+        <div style="margin-top:20px;font-size:12px;color:#666;">
+            Documento gerado em {{ data_atual }}
+        </div>
+    </div>
+    
+    <div class="no-print" style="margin-top:30px;text-align:center;">
+        <button onclick="window.print()" style="padding:10px 30px;font-size:16px;cursor:pointer;">🖨️ Imprimir</button>
+        <button onclick="window.close()" style="padding:10px 30px;font-size:16px;cursor:pointer;margin-left:10px;">✕ Fechar</button>
+    </div>
+</body>
+</html>
