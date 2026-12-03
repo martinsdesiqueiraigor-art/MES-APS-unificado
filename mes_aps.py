@@ -1026,7 +1026,7 @@ BASE_TEMPLATE = """
         
         <div class="nav-tabs">
             {% if session.get('papel') != 'pcp' %}<a href="/operador" class="{% if aba == 'operador' %}active{% endif %}">🧑‍🔧 OP</a>{% endif %}
-            {% if session.get('papel') in ('supervisor', 'pcp') %}<a href="/pcp" class="{% if aba == 'pcp' %}active{% endif %}" data-testid="nav-pcp">📋 PCP</a>
+            {% if session.get('papel') in ('supervisor', 'admin', 'pcp') %}<a href="/pcp" class="{% if aba == 'pcp' %}active{% endif %}" data-testid="nav-pcp">📋 PCP</a>
             <a href="/pcp/tv" target="_blank" data-testid="nav-tv">📺 TV</a>{% endif %}
             {% if session.get('papel') in ('supervisor', 'admin') %}
             <a href="/supervisor" class="{% if aba == 'supervisor' %}active{% endif %}">👮 SUP</a>
@@ -3300,7 +3300,7 @@ GERENCIAR_TEMPLATE = FASE_TEMPLATE_BASE + MODAL_CSS + """
     <div class="form-group"><label>Turno</label>
       <select name="turno"><option>Turno A</option><option>Turno B</option><option>Turno C</option></select></div>
     <div class="form-group"><label>Papel</label>
-      <select name="papel"><option value="operador">operador</option><option value="pcp">pcp</option><option value="supervisor">supervisor</option></select></div>
+      <select name="papel"><option value="operador">operador</option><option value="pcp">pcp</option><option value="supervisor">supervisor</option>{% if session.get('papel') == 'admin' %}<option value="admin">admin</option>{% endif %}</select></div>
     <button class="btn btn-sm btn-success" data-testid="btn-save-edit-op">Salvar</button>
   </form>
 </div></div>
