@@ -247,3 +247,7 @@ input, select, textarea { font: inherit; }
   .card, .stat { border: 1px solid #000; box-shadow: none; background: #fff; }
   .table th, table.rep th { background: #eee; color: #000; }
 }
+
+.list-row .info { flex: 1; min-width: 150px; }
+.list-row .info b { color: var(--titulo); }
+.list-row .info small { color: var(--texto-suave); display: block; font-size: 12px; }

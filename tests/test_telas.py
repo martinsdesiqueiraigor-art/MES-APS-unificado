@@ -42,3 +42,9 @@ def test_sem_recurso_externo():
 @pytest.mark.parametrize("arq", ["css/app.css", "js/app.js", "img/icons.svg", "img/logo.svg", "vendor/chart.umd.min.js"])
 def test_static_servido(mes, arq):
     assert mes.app.test_client().get(f"/static/{arq}").status_code == 200
+
+
+def test_funcoes_de_modal_disponiveis():
+    js = pathlib.Path(ROOT, "static/js/app.js").read_text(encoding="utf-8")
+    for f in ("function openM(", "function closeM(", "function fillEdit("):
+        assert f in js

@@ -1,447 +1,104 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+{%- set papel = session.get('papel') or 'operador' -%}
+{%- set sup = papel in ('supervisor', 'admin') -%}
+{%- set logado = session.get('matricula') -%}
+{%- set layout = layout | default('app') -%}
+<html lang="pt-BR" data-tema="claro">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🏭 MES/APS</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { 
-            background: #0a0e17; 
-            color: #e0e0e0; 
-            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            padding: 10px;
-            min-height: 100vh;
-        }
-        .container { max-width: 480px; margin: 0 auto; }
-        
-        .header {
-            text-align: center;
-            padding: 15px 0;
-            border-bottom: 2px solid #2196F3;
-            margin-bottom: 15px;
-        }
-        .header h2 { color: #fff; font-size: 20px; }
-        .header .sub { color: #78909c; font-size: 12px; }
-        
-        .nav-tabs {
-            display: flex;
-            background: #111927;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 15px;
-            border: 1px solid #1a2a3a;
-        }
-        .nav-tabs a {
-            flex: 1;
-            text-align: center;
-            padding: 10px 5px;
-            text-decoration: none;
-            color: #78909c;
-            font-size: 11px;
-            font-weight: bold;
-        }
-        .nav-tabs a.active {
-            background: #1a3a4a;
-            color: #fff;
-        }
-        
-        .user-bar {
-            background: #1a237e;
-            padding: 10px 15px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .user-bar .name { font-weight: bold; color: #fff; }
-        .user-bar .matricula { color: #90caf9; font-size: 12px; }
-        .user-bar .turno { color: #81c784; font-size: 12px; margin-left: 8px; }
-        .btn-logout {
-            background: #c62828;
-            color: #fff;
-            border: none;
-            padding: 5px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        
-        .card {
-            background: #111927;
-            padding: 15px;
-            border-radius: 10px;
-            border: 1px solid #1a2a3a;
-            margin-bottom: 15px;
-        }
-        .card h3 { 
-            color: #4fc3f7; 
-            font-size: 15px; 
-            margin-bottom: 12px;
-        }
-        .card h4 {
-            color: #78909c;
-            font-size: 13px;
-            margin: 10px 0 8px 0;
-        }
-        
-        .form-group { margin-bottom: 12px; }
-        .form-group label {
-            display: block;
-            font-size: 12px;
-            color: #90caf9;
-            font-weight: bold;
-            margin-bottom: 4px;
-        }
-        .form-group input,
-        .form-group select {
-            width: 100%;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #1a2a3a;
-            background: #0d1b2a;
-            color: #e0e0e0;
-            font-size: 14px;
-        }
-        .form-group input:focus,
-        .form-group select:focus {
-            outline: none;
-            border-color: #2196F3;
-        }
-        
-        .btn {
-            padding: 12px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            width: 100%;
-        }
-        .btn-success { background: #1b5e20; color: #fff; }
-        .btn-danger { background: #c62828; color: #fff; }
-        .btn-primary { background: #1a3a4a; color: #fff; }
-        .btn-warning { background: #e65100; color: #fff; }
-        .btn-info { background: #01579b; color: #fff; }
-        .btn-secondary { background: #1e3a5f; color: #e3f2fd; text-decoration: none; display: inline-block; border: 1px solid #2c5282; }
-        .btn-sm { padding: 6px 12px; font-size: 12px; width: auto; }
-        .btn-xs { padding: 3px 8px; font-size: 10px; width: auto; }
-        
-        .table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .table th {
-            background: #0d1b2a;
-            color: #78909c;
-            padding: 8px;
-            text-align: left;
-            border-bottom: 1px solid #1a2a3a;
-        }
-        .table td { padding: 8px; border-bottom: 1px solid #1a2a3a; }
-        .table tr:hover { background: #0d1b2a; }
-        
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: bold;
-        }
-        .badge-success { background: #1b5e20; color: #81c784; }
-        .badge-danger { background: #b71c1c; color: #ef9a9a; }
-        .badge-warning { background: #e65100; color: #ffcc80; }
-        .badge-info { background: #01579b; color: #81d4fa; }
-        
-        .alert {
-            padding: 10px 15px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 13px;
-        }
-        .alert-success { background: #1b5e20; color: #81c784; }
-        .alert-danger { background: #b71c1c; color: #ef9a9a; }
-        .alert-warning { background: #e65100; color: #ffcc80; }
-        .alert-info { background: #01579b; color: #81d4fa; }
-        
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-        .flex { display: flex; gap: 10px; flex-wrap: wrap; }
-        .flex-1 { flex: 1; }
-        .text-muted { color: #78909c; font-size: 12px; }
-        .mt-10 { margin-top: 10px; }
-        .mb-10 { margin-bottom: 10px; }
-        
-        .metric-card {
-            background: #0d1b2a;
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-            border: 1px solid #1a2a3a;
-        }
-        .metric-card .value { font-size: 24px; font-weight: bold; color: #4fc3f7; }
-        .metric-card .label { font-size: 11px; color: #78909c; }
-        
-        .progress-bar {
-            background: #0d1b2a;
-            border-radius: 4px;
-            height: 6px;
-            width: 100%;
-            overflow: hidden;
-        }
-        .progress-bar .fill {
-            height: 100%;
-            border-radius: 4px;
-            transition: width 0.5s ease;
-            background: #4fc3f7;
-        }
-        
-        /* Menu Burger */
-        .burger-menu {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.8);
-            z-index: 1000;
-            animation: fadeIn 0.3s ease;
-        }
-        .burger-menu.active { display: block; }
-        .burger-content {
-            background: #111927;
-            width: 280px;
-            height: 100%;
-            padding: 20px;
-            overflow-y: auto;
-            animation: slideIn 0.3s ease;
-        }
-        .burger-content .close-btn {
-            background: none;
-            border: none;
-            color: #78909c;
-            font-size: 24px;
-            cursor: pointer;
-            float: right;
-        }
-        .burger-content h3 {
-            color: #4fc3f7;
-            font-size: 16px;
-            margin: 15px 0 10px 0;
-            border-bottom: 1px solid #1a2a3a;
-            padding-bottom: 5px;
-        }
-        .burger-content a {
-            display: block;
-            padding: 10px 12px;
-            color: #e0e0e0;
-            text-decoration: none;
-            border-radius: 6px;
-            margin-bottom: 2px;
-            font-size: 13px;
-        }
-        .burger-content a:hover {
-            background: #1a2a3a;
-        }
-        .burger-content a .icon { margin-right: 10px; }
-        
-        .burger-toggle {
-            background: none;
-            border: none;
-            color: #fff;
-            font-size: 24px;
-            cursor: pointer;
-            padding: 5px;
-        }
-        
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-        
-        /* Impressão */
-        @media print {
-            body { background: #fff; color: #000; padding: 0; }
-            .container { max-width: 100%; }
-            .header { border-color: #000; }
-            .header h2 { color: #000; }
-            .nav-tabs, .user-bar, .btn, .no-print { display: none !important; }
-            .card { border: 1px solid #000; background: #fff; }
-            .card h3 { color: #000; }
-            .table th { background: #eee; color: #000; }
-            .table td { color: #000; }
-            .badge { border: 1px solid #000; }
-        }
-        
-        @media (max-width: 400px) {
-            .grid-2, .grid-3 { grid-template-columns: 1fr; }
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <title>{% block titulo %}Casillas MES{% endblock %}</title>
+    <script>try{var t=localStorage.getItem('mes-tema');if(t==='escuro'||t==='claro')document.documentElement.setAttribute('data-tema',t);}catch(e){}</script>
+    <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <script src="/static/js/app.js" defer></script>
 </head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div>
-                    <h2>🏭 MES / APS</h2>
-                    <div class="sub">Sistema de Gestão da Produção</div>
-                </div>
-                {% if aba == 'supervisor' %}
-                <button class="burger-toggle" onclick="toggleMenu()">☰</button>
-                {% endif %}
-            </div>
-        </div>
-        
-        {% if session.get('matricula') %}
-        <div class="user-bar">
-            <div>
-                <span class="name">👤 {{ session.get('nome', 'Operador') }}</span>
-                <span class="matricula">#{{ session.get('matricula', '') }}</span>
-                <span class="turno">{{ session.get('turno', '') }}</span>
-            </div>
-            <form method="POST" action="/logout" style="display:inline;">
-                <button type="submit" class="btn-logout">🚪 Sair</button>
-            </form>
-        </div>
-        {% endif %}
-        
-        {% if session.get('papel') in ('supervisor', 'admin') %}
-        <!-- Menu Burger -->
-        <div class="burger-menu" id="burgerMenu">
-            <div class="burger-content">
-                <button class="close-btn" onclick="toggleMenu()">✕</button>
-                <h2 style="color:#fff;margin-bottom:15px;">🏭 MES/APS</h2>
-                
-                <h3>📦 Cadastros</h3>
-                <a href="/supervisor#operador"><span class="icon">👤</span> Operador</a>
-                <a href="/supervisor#maquina"><span class="icon">🏭</span> Máquina</a>
-                <a href="/supervisor#desenho"><span class="icon">📐</span> Desenho</a>
-                <a href="/supervisor#roteiro"><span class="icon">⚙️</span> Roteiro</a>
-                
-                <h3>📊 Consultas</h3>
-                <a href="/supervisor/consulta"><span class="icon">🔍</span> Consultar OP</a>
-                <a href="/supervisor#operadores"><span class="icon">👥</span> Operadores</a>
-                <a href="/supervisor#maquinas"><span class="icon">🏭</span> Máquinas</a>
-                <a href="/supervisor#desenhos"><span class="icon">📐</span> Desenhos</a>
-                
-                <h3>📈 Relatórios</h3>
-                <a href="/supervisor#relatorios"><span class="icon">📄</span> Exportar CSV</a>
-                <a href="/supervisor#relatorios"><span class="icon">📊</span> Produtividade</a>
-                
-                <h3>💾 Sistema</h3>
-                <a href="/supervisor/backup"><span class="icon">💾</span> Gerenciar Backups</a>
-                
-                <hr style="border-color:#1a2a3a;margin:15px 0;">
-                <a href="/operador" style="color:#4fc3f7;">⬅️ Voltar ao Operador</a>
-                <form method="POST" action="/logout">
-                    <button type="submit" style="color:#ef9a9a;background:none;border:0;padding:8px 0;cursor:pointer;">🚪 Sair</button>
-                </form>
-            </div>
-        </div>
-        {% endif %}
-        
-        <div class="nav-tabs">
-            {% if session.get('papel') != 'pcp' %}<a href="/operador" class="{% if aba == 'operador' %}active{% endif %}">🧑‍🔧 OP</a>{% endif %}
-            {% if session.get('papel') in ('supervisor', 'admin', 'pcp') %}<a href="/pcp" class="{% if aba == 'pcp' %}active{% endif %}" data-testid="nav-pcp">📋 PCP</a>
-            <a href="/pcp/tv" target="_blank" data-testid="nav-tv">📺 TV</a>{% endif %}
-            {% if session.get('papel') in ('supervisor', 'admin') %}
-            <a href="/supervisor" class="{% if aba == 'supervisor' %}active{% endif %}">👮 SUP</a>
-            <a href="/supervisor/fila" class="{% if aba == 'fila' %}active{% endif %}" data-testid="nav-fila">✅ Fila <span id="badge-fila" data-testid="badge-fila" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:bold;animation:softPulse 1.2s ease-in-out infinite;"></span></a>
-            <a href="/supervisor/relatorios" class="{% if aba == 'rel' %}active{% endif %}">📊 Relat.</a>
-            <a href="/supervisor/saude" class="{% if aba == 'saude' %}active{% endif %}">❤️ Saúde</a>
-            <a href="/supervisor/gerenciar" class="{% if aba == 'ger' %}active{% endif %}">⚙️ Gerenciar</a>
-            <a href="/supervisor/historico" class="{% if aba == 'hist' %}active{% endif %}">📚 Histórico</a>
-            {% endif %}
-            <a href="/manual" class="{% if aba == 'manual' %}active{% endif %}">📖 Manual</a>
-        </div>
-        <div id="andon-banner" data-testid="andon-banner" style="display:none;background:#b91c1c;color:#fff;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;animation:softPulse 1.6s ease-in-out infinite;"></div>
-        <style>@keyframes softPulse{0%,100%{opacity:1}50%{opacity:.45}}</style>
-        
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-        
-        {% block conteudo %}{% endblock %}
+<body class="{{ 'com-menu' if (logado and layout != 'simples') }}" data-sup="{{ '1' if sup else '0' }}" data-logado="{{ '1' if logado else '0' }}">
+{% macro ic(nome, cls='') %}<svg class="ic {{ cls }}" aria-hidden="true"><use href="/static/img/icons.svg#i-{{ nome }}"/></svg>{% endmacro %}
+{% macro item(href, icone, texto, testid=None, alvo=None) %}
+<a href="{{ href }}"{% if request.path == href %} class="ativo"{% endif %}{% if testid %} data-testid="{{ testid }}"{% endif %}{% if alvo %} target="{{ alvo }}"{% endif %}>{{ ic(icone) }}<span>{{ texto }}</span>{{ caller() if caller }}</a>
+{% endmacro %}
+
+{% if layout == 'simples' or not logado %}
+<main class="simples">
+    <div class="marca-grande">
+        <img src="/static/img/logo.svg" alt="">
+        <b>Casillas <span>MES</span></b>
+        <small>Gestão da produção</small>
     </div>
-    
-    <script>
-        function toggleMenu() {
-            document.getElementById('burgerMenu').classList.toggle('active');
-        }
-        
-        // Fechar menu ao clicar fora
-        document.addEventListener('click', function(e) {
-            const menu = document.getElementById('burgerMenu');
-            if (menu && menu.classList.contains('active') && !e.target.closest('.burger-content') && !e.target.closest('.burger-toggle')) {
-                menu.classList.remove('active');
-            }
-        });
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="alert alert-{{ category }}" style="width:100%;max-width:380px;">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    {{ self.conteudo() }}
+</main>
+{% else %}
+<header class="topo">
+    <button class="topo-btn" id="btnMenu" type="button" onclick="abrirMenu()" aria-label="Abrir menu">{{ ic('menu') }}</button>
+    <a class="marca" href="/"><img src="/static/img/logo.svg" alt=""><b>Casillas <span>MES</span></b></a>
+    <div class="topo-dir">
+        {% if sup %}
+        <a class="topo-btn" href="/supervisor/fila" aria-label="Pendências">{{ ic('bell') }}<span class="contador" data-contador-fila style="display:none"></span></a>
+        {% endif %}
+        <button class="topo-btn" type="button" onclick="alternarTema()" aria-label="Alternar tema">{{ ic('moon') }}</button>
+        <button class="topo-btn" type="button" onclick="alternarUsuario(event)" aria-label="Usuário"><span class="avatar">{{ (session.get('nome') or '?')[:1] | upper }}</span></button>
+    </div>
+    <div class="usuario-box" id="usuarioBox">
+        <div class="nome">{{ session.get('nome', 'Operador') }}</div>
+        <div class="meta">#{{ session.get('matricula', '') }} · {{ papel }}{% if session.get('turno') %} · {{ session.get('turno') }}{% endif %}</div>
+        <a class="btn btn-secondary btn-sm" href="/trocar-senha" style="width:100%;margin-bottom:8px;">Trocar senha</a>
+        <form method="POST" action="/logout">
+            <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">{{ ic('logout', 'ic-sm') }} Sair</button>
+        </form>
+    </div>
+</header>
 
-        // Cronômetro visível (Fase 2)
-        function updateChronos() {
-            document.querySelectorAll('.crono').forEach(function(el){
-                var s = el.dataset.start;
-                if(!s) return;
-                var iso = s.replace(' ', 'T') + 'Z';
-                var t0 = new Date(iso).getTime();
-                if(isNaN(t0)) return;
-                var diff = Math.max(0, Math.floor((Date.now() - t0)/1000));
-                var h = String(Math.floor(diff/3600)).padStart(2,'0');
-                var m = String(Math.floor((diff%3600)/60)).padStart(2,'0');
-                var sec = String(diff%60).padStart(2,'0');
-                el.textContent = h+':'+m+':'+sec;
-            });
-        }
-        setInterval(updateChronos, 1000);
-        updateChronos();
+<div class="menu-fundo" onclick="fecharMenu()"></div>
+<nav class="menu-lateral" aria-label="Menu principal">
+    <div class="menu-cab">
+        <span class="marca"><img src="/static/img/logo.svg" alt=""><b>Casillas <span>MES</span></b></span>
+        <button class="topo-btn" type="button" onclick="fecharMenu()" aria-label="Fechar menu">{{ ic('x') }}</button>
+    </div>
+    <div class="menu-grupo"><span>Chão de fábrica</span>
+        {% if papel != 'pcp' %}{{ item('/operador', 'play', 'Terminal do operador') }}{% endif %}
+        {% if sup or papel == 'pcp' %}{{ item('/pcp/tv', 'monitor', 'Painel TV / Andon', 'nav-tv', '_blank') }}{% endif %}
+    </div>
+    {% if sup or papel == 'pcp' %}
+    <div class="menu-grupo"><span>PCP</span>
+        {{ item('/pcp', 'clipboard', 'Ordens de produção', 'nav-pcp') }}
+        {% if sup %}{{ item('/supervisor/consulta', 'search', 'Consultar OP') }}{% endif %}
+    </div>
+    {% endif %}
+    {% if sup %}
+    <div class="menu-grupo"><span>Engenharia</span>
+        {{ item('/supervisor/roteiro/gerenciar', 'git-branch', 'Roteiros') }}
+        {{ item('/supervisor/gerenciar', 'wrench', 'Cadastros') }}
+    </div>
+    <div class="menu-grupo"><span>Supervisão</span>
+        {{ item('/supervisor', 'dashboard', 'Painel do supervisor') }}
+        {% call item('/supervisor/fila', 'check', 'Fila de validação', 'nav-fila') %}<span class="contador" id="badge-fila" data-testid="badge-fila" data-contador-fila style="display:none"></span>{% endcall %}
+        {{ item('/supervisor/relatorios', 'chart', 'Relatórios') }}
+        {{ item('/supervisor/saude', 'heart', 'Saúde do sistema') }}
+    </div>
+    {% endif %}
+    <div class="menu-grupo"><span>Sistema</span>
+        {% if sup %}
+        {{ item('/supervisor/historico', 'history', 'Histórico') }}
+        {{ item('/supervisor/auditoria', 'shield', 'Auditoria') }}
+        {% endif %}
+        {% if papel == 'admin' %}{{ item('/supervisor/backup', 'database', 'Backup') }}{% endif %}
+        {{ item('/manual', 'book', 'Manual') }}
+    </div>
+</nav>
 
-        // Badge de pendências em tempo real (poll 30s) + alerta sonoro p/ supervisor
-        var isSup = {{ 'true' if (session.get('papel') in ('supervisor', 'admin')) else 'false' }};
-        var lastPend = null;
-        function beepPendencia(){
-            try{
-                var ctx = new (window.AudioContext || window.webkitAudioContext)();
-                var o = ctx.createOscillator(), g = ctx.createGain();
-                o.connect(g); g.connect(ctx.destination);
-                o.type = 'sine'; o.frequency.value = 880;
-                g.gain.setValueAtTime(0.15, ctx.currentTime);
-                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-                o.start(); o.stop(ctx.currentTime + 0.6);
-            }catch(e){}
-        }
-        var lastAndon = null;
-        function renderAndon(lista){
-            var el = document.getElementById('andon-banner');
-            if(!el) return;
-            if(!lista || !lista.length){ el.style.display='none'; el.innerHTML=''; return; }
-            el.innerHTML = '<b>🚨 ANDON — ' + lista.length + ' máquina(s) parada(s)</b>' + lista.map(function(p){
-                return '<div data-testid="andon-item-' + p.id + '" style="margin-top:4px;">🏭 <b>' + (p.maquina || 'Máquina não informada') + '</b> · ' + p.motivo + ' · ' + p.operador + ' · <b>' + p.minutos + ' min</b></div>';
-            }).join('');
-            el.style.display = 'block';
-            var ids = lista.map(function(p){return p.id;});
-            if(lastAndon !== null && ids.some(function(i){return lastAndon.indexOf(i) < 0;})){ beepPendencia(); setTimeout(beepPendencia, 700); }
-            lastAndon = ids;
-        }
-        function updateBadgeFila(){
-            fetch('/pendencias/count').then(function(r){return r.json()})
-            .then(function(j){
-                var b=document.getElementById('badge-fila');
-                if(b){
-                    if(j.count>0){b.textContent=j.count;b.style.display='inline-block';}
-                    else{b.style.display='none';}
-                }
-                if(isSup && lastPend !== null && j.count > lastPend){ beepPendencia(); }
-                lastPend = j.count;
-                if(isSup){ renderAndon(j.andon); }
-            }).catch(function(){});
-        }
-        setInterval(updateBadgeFila, 15000);
-        updateBadgeFila();
-    </script>
-    <script src="/static/vendor/chart.umd.min.js"></script>
-</body>
-</html>
+<main class="conteudo">
+    {% if self.acoes_topo() | trim %}<div class="pagina-cab"><div class="acoes">{% block acoes_topo %}{% endblock %}</div></div>{% endif %}
+    <div id="andon-banner" class="andon" data-testid="andon-banner"></div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    {% block conteudo %}{% endblock %}
+</main>
+{% endif %}
 </body>
 </html>

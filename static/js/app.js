@@ -79,3 +79,11 @@
     if (document.body.dataset.logado === '1') { window.updateBadgeFila(); setInterval(window.updateBadgeFila, 15000); }
   });
 })();
+
+/* Modais das telas de gestão (antes embutidos em MODAL_CSS) */
+function openM(id) { document.getElementById(id).classList.add('on'); }
+function closeM(id) { document.getElementById(id).classList.remove('on'); }
+function fillEdit(id, data) {
+  for (var k in data) { var el = document.querySelector('#' + id + ' [name="' + k + '"]'); if (el) el.value = data[k] || ''; }
+  openM(id);
+}
