@@ -69,6 +69,10 @@
         {% if sup %}{{ item('/supervisor/consulta', 'search', 'Consultar OP') }}{% endif %}
     </div>
     {% endif %}
+    <div class="menu-grupo"><span>Estoque</span>
+        {% call item('/estoque', 'package', 'Materiais', 'nav-estoque') %}<span class="contador" data-contador-estoque style="display:none"></span>{% endcall %}
+        {% if sup %}{{ item('/supervisor/estoque/categorias', 'settings', 'Categorias') }}{% endif %}
+    </div>
     {% if sup %}
     <div class="menu-grupo"><span>Engenharia</span>
         {{ item('/supervisor/roteiro/gerenciar', 'git-branch', 'Roteiros') }}

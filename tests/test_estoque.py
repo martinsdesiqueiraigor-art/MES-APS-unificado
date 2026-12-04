@@ -184,3 +184,24 @@ def test_historico_filtra(mes):
     assert "H1" in html_ent
     html_sem = c.get("/estoque/historico?item_id=" + str(iid) + "&tipo=saida").get_data(as_text=True)
     assert "H1" in html_sem
+
+def test_alerta_estoque_no_menu(mes):
+    from conftest import logado
+    _cria_item(mes, "BAIXO1", saldo=1.0, minimo=5.0)
+    _cria_item(mes, "OK1", saldo=10.0, minimo=2.0)
+    c = logado(mes, "operador")
+    r = c.get("/estoque/alertas/count")
+    assert r.status_code == 200
+    j = r.get_json()
+    assert j["alertas"] == 1
+
+def test_csv_estoque(mes):
+    from conftest import logado
+    _cria_item(mes, "CSV1", saldo=3.0, minimo=1.0)
+    c = logado(mes, "operador")
+    r = c.get("/estoque/csv")
+    assert r.status_code == 200
+    assert r.mimetype == "text/csv"
+    txt = r.get_data(as_text=True)
+    assert "CSV1" in txt
+    assert "codigo" in txt.lower()

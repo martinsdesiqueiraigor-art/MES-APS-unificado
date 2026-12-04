@@ -589,6 +589,34 @@ def estoque_categoria_desativar(cid):
     flash('Categoria desativada', 'success')
     return redirect(url_for('estoque_categorias'))
 
+# --- Estoque: alertas e CSV (Etapa 3a) ---
+@app.route('/estoque/alertas/count')
+@login_required
+def estoque_alertas_count():
+    r = query("SELECT COUNT(*) AS n FROM itens_estoque "
+              "WHERE ativo = 1 AND saldo_atual < estoque_minimo", one=True)
+    return jsonify({'alertas': r['n'] if r else 0})
+
+@app.route('/estoque/csv')
+@login_required
+def estoque_csv():
+    import csv, io
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=';')
+    w.writerow(['codigo','nome','categoria','unidade','saldo_atual','estoque_minimo','localizacao','status'])
+    rows = query("""SELECT i.*, c.nome AS categoria_nome FROM itens_estoque i
+                    LEFT JOIN categorias_estoque c ON c.id = i.categoria_id
+                    WHERE i.ativo = 1 ORDER BY i.codigo""") or []
+    for i in rows:
+        status = 'EM FALTA' if float(i['saldo_atual']) < float(i['estoque_minimo']) else 'OK'
+        w.writerow([i['codigo'], i['nome'], i['categoria_nome'] or '',
+                    i['unidade'], f"{float(i['saldo_atual']):.2f}",
+                    f"{float(i['estoque_minimo']):.2f}",
+                    i['localizacao'] or '', status])
+    from flask import Response
+    return Response(buf.getvalue(), mimetype='text/csv',
+                    headers={'Content-Disposition': 'attachment; filename=estoque.csv'})
+
 # --- Estoque: histórico (Etapa 3a) ---
 @app.route('/estoque/historico')
 @login_required

@@ -74,7 +74,15 @@
     }).catch(function () {});
   };
 
+  window.updateBadgeEstoque = function () {
+    fetch('/estoque/alertas/count').then(function (r) { return r.json(); }).then(function (j) {
+      document.querySelectorAll('[data-contador-estoque]').forEach(function (b) {
+        if (j.alertas > 0) { b.textContent = j.alertas; b.style.display = 'inline-flex'; } else { b.style.display = 'none'; }
+      });
+    }).catch(function () {});
+  };
   document.addEventListener('DOMContentLoaded', function () {
+    if (document.body.dataset.logado === '1') { window.updateBadgeEstoque(); setInterval(window.updateBadgeEstoque, 30000); }
     window.updateChronos(); setInterval(window.updateChronos, 1000);
     if (document.body.dataset.logado === '1') { window.updateBadgeFila(); setInterval(window.updateBadgeFila, 15000); }
   });
