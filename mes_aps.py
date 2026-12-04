@@ -457,7 +457,38 @@ def _ensure_upgrades():
                     conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col}")
                 except sqlite3.OperationalError:
                     pass
-            conn.commit()
+            # Etapa 3a: estoque
+        conn.execute("""CREATE TABLE IF NOT EXISTS categorias_estoque (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT UNIQUE NOT NULL,
+            ativo INTEGER DEFAULT 1
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS itens_estoque (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            codigo TEXT UNIQUE NOT NULL,
+            nome TEXT NOT NULL,
+            categoria_id INTEGER,
+            unidade TEXT NOT NULL CHECK (unidade IN ('un','m','kg','L','jogo','pç')),
+            saldo_atual REAL NOT NULL DEFAULT 0 CHECK (saldo_atual >= 0),
+            estoque_minimo REAL NOT NULL DEFAULT 0,
+            localizacao TEXT,
+            ativo INTEGER DEFAULT 1,
+            FOREIGN KEY(categoria_id) REFERENCES categorias_estoque(id)
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS movimentos_estoque (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL,
+            tipo TEXT NOT NULL CHECK (tipo IN ('entrada','saida')),
+            quantidade REAL NOT NULL CHECK (quantidade > 0),
+            motivo TEXT,
+            observacao TEXT,
+            usuario TEXT,
+            data_hora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(item_id) REFERENCES itens_estoque(id)
+        )""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_mov_estoque_item ON movimentos_estoque (item_id, data_hora)")
+
+        conn.commit()
     except Exception as e:
         print(f"[upgrade] {e}")
 
