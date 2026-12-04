@@ -24,6 +24,7 @@
     <button class="btn btn-warning" data-testid="btn-estoque-filtrar">{{ ic('search', 'ic-sm') }} Filtrar</button>
     {% if session.get('papel') in ('supervisor','admin') %}
     <a class="btn btn-secondary" href="/supervisor/estoque/categorias">{{ ic('settings', 'ic-sm') }} Categorias</a>
+    <a class="btn btn-secondary" href="/estoque/historico">{{ ic('history', 'ic-sm') }} Histórico</a>
     <a class="btn btn-secondary" href="/estoque/csv">{{ ic('download', 'ic-sm') }} CSV</a>
     {% endif %}
   </form>
