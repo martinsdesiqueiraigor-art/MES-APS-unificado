@@ -589,6 +589,33 @@ def estoque_categoria_desativar(cid):
     flash('Categoria desativada', 'success')
     return redirect(url_for('estoque_categorias'))
 
+# --- Estoque: tela principal (Etapa 3a) ---
+@app.route('/estoque')
+@login_required
+def estoque():
+    q = (request.args.get('q') or '').strip()
+    cat = request.args.get('cat') or ''
+    sql = """SELECT i.*, c.nome AS categoria_nome
+             FROM itens_estoque i
+             LEFT JOIN categorias_estoque c ON c.id = i.categoria_id
+             WHERE i.ativo = 1"""
+    params = []
+    if q:
+        sql += " AND (i.codigo LIKE ? OR i.nome LIKE ?)"
+        params += [f"%{q}%", f"%{q}%"]
+    if cat:
+        sql += " AND i.categoria_id = ?"
+        params.append(cat)
+    sql += " ORDER BY i.codigo"
+    itens = query(sql, tuple(params)) or []
+    categorias = query("SELECT * FROM categorias_estoque WHERE ativo = 1 ORDER BY nome") or []
+    total_skus = len(itens)
+    saldo_total = sum(float(i['saldo_atual']) for i in itens)
+    alertas = sum(1 for i in itens if float(i['saldo_atual']) < float(i['estoque_minimo']))
+    return render_template('telas/estoque.html', itens=itens, categorias=categorias,
+                           total_skus=total_skus, saldo_total=saldo_total,
+                           alertas=alertas, q=q, cat=cat)
+
 # --- Estoque: movimentações (Etapa 3a) ---
 MOTIVOS_ESTOQUE = ('compra','consumo','ajuste','perda','devolucao')
 

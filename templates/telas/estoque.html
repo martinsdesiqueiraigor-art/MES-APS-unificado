@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ic %}
+{% block titulo %}Estoque · Casillas MES{% endblock %}
+{% block acoes_topo %}
+{% if session.get('papel') in ('supervisor','admin') %}
+<a class="btn btn-warning btn-sm" href="/supervisor/estoque/item/novo">{{ ic('plus', 'ic-sm') }} Novo item</a>
+{% endif %}
+{% endblock %}
+{% block conteudo %}
+<div class="stats" data-testid="estoque-cards">
+  <div class="stat azul"><div class="rot">SKUs {{ ic('package', 'ic-sm') }}</div><div class="num">{{ total_skus }}</div></div>
+  <div class="stat ok"><div class="rot">Saldo físico</div><div class="num">{{ '%.2f'|format(saldo_total) }}</div></div>
+  <div class="stat"><div class="rot">Disponível</div><div class="num">{{ '%.2f'|format(saldo_total) }}</div></div>
+  <div class="stat aviso"><div class="rot">Alertas {{ ic('alert', 'ic-sm') }}</div><div class="num">{{ alertas }}</div></div>
+</div>
+
+<div class="card">
+  <form method="GET" action="/estoque" class="filter-row">
+    <input name="q" value="{{ q }}" placeholder="Buscar código ou nome" data-testid="estoque-busca">
+    <select name="cat" data-testid="estoque-filtro-cat">
+      <option value="">Todas categorias</option>
+      {% for c in categorias %}<option value="{{ c.id }}" {% if cat == c.id|string %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-warning" data-testid="btn-estoque-filtrar">{{ ic('search', 'ic-sm') }} Filtrar</button>
+    {% if session.get('papel') in ('supervisor','admin') %}
+    <a class="btn btn-secondary" href="/supervisor/estoque/categorias">{{ ic('settings', 'ic-sm') }} Categorias</a>
+    {% endif %}
+  </form>
+
+  <div class="table-wrap"><table class="table" data-testid="estoque-tabela">
+    <thead><tr><th>Código</th><th>Item</th><th>Categoria</th><th>Saldo</th><th>Mínimo</th><th>Local</th><th>Status</th><th>Ações</th></tr></thead>
+    <tbody>
+    {% for i in itens %}
+    <tr>
+      <td><strong>{{ i.codigo }}</strong></td>
+      <td>{{ i.nome }}</td>
+      <td>{{ i.categoria_nome or '—' }}</td>
+      <td>{{ '%.2f'|format(i.saldo_atual) }} {{ i.unidade }}</td>
+      <td>{{ '%.2f'|format(i.estoque_minimo) }}</td>
+      <td>{{ i.localizacao or '—' }}</td>
+      <td>
+        {% if i.saldo_atual < i.estoque_minimo %}
+        <span class="badge badge-danger">Em falta</span>
+        {% else %}
+        <span class="badge badge-success">Disponível</span>
+        {% endif %}
+      </td>
+      <td>
+        <button class="btn btn-sm btn-primary" onclick="abrirMov({{ i.id }}, '{{ i.codigo }}')" data-testid="btn-mov-{{ i.codigo }}">{{ ic('refresh', 'ic-sm') }} Mov.</button>
+        {% if session.get('papel') in ('supervisor','admin') %}
+        <a class="btn btn-sm btn-secondary" href="/supervisor/estoque/item/editar/{{ i.id }}" data-testid="btn-edit-item-{{ i.codigo }}">{{ ic('settings', 'ic-sm') }}</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="text-muted" style="text-align:center;">Nenhum item cadastrado</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="modal-bg" id="modalMov"><div class="modal-box">
+  <button class="modal-close" onclick="fecharMov()" type="button">×</button>
+  <h3>{{ ic('refresh') }} Movimentar item <span id="movCodigo"></span></h3>
+  <form method="POST" action="/estoque/movimentar">
+    <input type="hidden" name="item_id" id="movItemId">
+    <div class="form-group"><label>Tipo</label>
+      <select name="tipo" data-testid="mov-tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
+    <div class="form-group"><label>Quantidade</label>
+      <input type="number" step="0.01" name="quantidade" min="0.01" required data-testid="mov-qtd"></div>
+    <div class="form-group"><label>Motivo</label>
+      <select name="motivo" data-testid="mov-motivo">
+        <option value="compra">Compra</option><option value="consumo">Consumo</option>
+        <option value="ajuste">Ajuste</option><option value="perda">Perda</option><option value="devolucao">Devolução</option>
+      </select></div>
+    <div class="form-group"><label>Observação</label>
+      <input name="observacao" data-testid="mov-obs"></div>
+    <button class="btn btn-warning" data-testid="mov-salvar">{{ ic('check', 'ic-sm') }} Registrar</button>
+  </form>
+</div></div>
+<script>
+function abrirMov(id, codigo) {
+  document.getElementById('movItemId').value = id;
+  document.getElementById('movCodigo').textContent = codigo;
+  document.getElementById('modalMov').classList.add('on');
+}
+function fecharMov() {
+  document.getElementById('modalMov').classList.remove('on');
+}
+document.addEventListener('click', function(e){
+  if (e.target.classList.contains('modal-bg')) e.target.classList.remove('on');
+});
+</script>
+{% endblock %}

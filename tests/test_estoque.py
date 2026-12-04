@@ -145,3 +145,26 @@ def test_saida_maior_que_saldo(mes):
     it = mes.query("SELECT saldo_atual FROM itens_estoque WHERE id = ?", (iid,), one=True)
     assert float(it["saldo_atual"]) == 3.0
     assert mes.query("SELECT COUNT(*) AS n FROM movimentos_estoque WHERE item_id = ?", (iid,), one=True)["n"] == 0
+
+def test_estoque_abre_para_operador(mes):
+    from conftest import logado
+    c = logado(mes, "operador")
+    r = c.get("/estoque")
+    assert r.status_code == 200
+    assert "Traceback" not in r.get_data(as_text=True)
+
+def test_estoque_sem_cor_antiga(mes):
+    import pathlib
+    from conftest import ROOT
+    txt = pathlib.Path(ROOT, "templates/telas", "estoque.html").read_text(encoding="utf-8").lower()
+    for cor in ["#0d1b2a","#111927","#1a2a3a","#0a0e17","#4fc3f7","#78909c"]:
+        assert cor not in txt, cor
+
+def test_estoque_mostra_cards_e_linha(mes):
+    from conftest import logado
+    _cria_item(mes, "VIS1", saldo=7.0, minimo=2.0)
+    c = logado(mes, "supervisor")
+    html = c.get("/estoque").get_data(as_text=True)
+    assert 'data-testid="estoque-cards"' in html
+    assert 'data-testid="estoque-tabela"' in html
+    assert "VIS1" in html
