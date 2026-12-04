@@ -98,3 +98,50 @@ def test_item_operador_negado(mes):
     c = logado(mes, "operador")
     r = c.get("/supervisor/estoque/item/novo", follow_redirects=False)
     assert r.status_code in (302, 403)
+
+def _cria_item(mes, codigo="IT-1", saldo=0.0, minimo=0.0):
+    mes.query("INSERT INTO itens_estoque (codigo, nome, unidade, saldo_atual, estoque_minimo, ativo) "
+              "VALUES (?, 'Item teste', 'un', ?, ?, 1)", (codigo, saldo, minimo), commit=True)
+    return mes.query("SELECT id FROM itens_estoque WHERE codigo = ?", (codigo,), one=True)["id"]
+
+def test_entrada(mes):
+    from conftest import logado, csrf
+    iid = _cria_item(mes, "E1", saldo=5.0)
+    c = logado(mes, "operador")
+    tok = csrf(c, "/operador")
+    r = c.post("/estoque/movimentar", data={
+        "_csrf_token": tok, "item_id": str(iid), "tipo": "entrada",
+        "quantidade": "10", "motivo": "compra", "observacao": "NF 123"},
+        follow_redirects=False)
+    assert r.status_code in (200, 302)
+    it = mes.query("SELECT saldo_atual FROM itens_estoque WHERE id = ?", (iid,), one=True)
+    assert float(it["saldo_atual"]) == 15.0
+    mov = mes.query("SELECT * FROM movimentos_estoque WHERE item_id = ?", (iid,), one=True)
+    assert mov and mov["tipo"] == "entrada" and float(mov["quantidade"]) == 10.0
+
+def test_saida(mes):
+    from conftest import logado, csrf
+    iid = _cria_item(mes, "S1", saldo=10.0)
+    c = logado(mes, "operador")
+    tok = csrf(c, "/operador")
+    r = c.post("/estoque/movimentar", data={
+        "_csrf_token": tok, "item_id": str(iid), "tipo": "saida",
+        "quantidade": "4", "motivo": "consumo", "observacao": ""},
+        follow_redirects=False)
+    assert r.status_code in (200, 302)
+    it = mes.query("SELECT saldo_atual FROM itens_estoque WHERE id = ?", (iid,), one=True)
+    assert float(it["saldo_atual"]) == 6.0
+
+def test_saida_maior_que_saldo(mes):
+    from conftest import logado, csrf
+    iid = _cria_item(mes, "S2", saldo=3.0)
+    c = logado(mes, "operador")
+    tok = csrf(c, "/operador")
+    r = c.post("/estoque/movimentar", data={
+        "_csrf_token": tok, "item_id": str(iid), "tipo": "saida",
+        "quantidade": "99", "motivo": "consumo", "observacao": ""},
+        follow_redirects=False)
+    assert r.status_code == 400
+    it = mes.query("SELECT saldo_atual FROM itens_estoque WHERE id = ?", (iid,), one=True)
+    assert float(it["saldo_atual"]) == 3.0
+    assert mes.query("SELECT COUNT(*) AS n FROM movimentos_estoque WHERE item_id = ?", (iid,), one=True)["n"] == 0

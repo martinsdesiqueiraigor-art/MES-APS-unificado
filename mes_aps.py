@@ -589,6 +589,50 @@ def estoque_categoria_desativar(cid):
     flash('Categoria desativada', 'success')
     return redirect(url_for('estoque_categorias'))
 
+# --- Estoque: movimentações (Etapa 3a) ---
+MOTIVOS_ESTOQUE = ('compra','consumo','ajuste','perda','devolucao')
+
+@app.route('/estoque/movimentar', methods=['POST'])
+@login_required
+def estoque_movimentar():
+    try:
+        item_id = int(request.form.get('item_id') or 0)
+    except ValueError:
+        abort(400)
+    tipo = request.form.get('tipo')
+    if tipo not in ('entrada','saida'):
+        abort(400)
+    try:
+        qtd = float(request.form.get('quantidade') or 0)
+    except ValueError:
+        abort(400)
+    if qtd <= 0:
+        abort(400)
+    motivo = request.form.get('motivo') or 'ajuste'
+    observacao = (request.form.get('observacao') or '').strip()
+
+    with closing(sqlite3.connect(DB_NAME, timeout=15)) as conn:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("BEGIN IMMEDIATE")
+        item = conn.execute("SELECT id, saldo_atual, ativo FROM itens_estoque WHERE id = ?", (item_id,)).fetchone()
+        if not item or not item['ativo']:
+            conn.rollback()
+            abort(400)
+        saldo = float(item['saldo_atual'])
+        if tipo == 'saida' and qtd > saldo:
+            conn.rollback()
+            abort(400)
+        novo = saldo + qtd if tipo == 'entrada' else saldo - qtd
+        conn.execute("UPDATE itens_estoque SET saldo_atual = ? WHERE id = ?", (novo, item_id))
+        conn.execute("INSERT INTO movimentos_estoque (item_id, tipo, quantidade, motivo, observacao, usuario) "
+                     "VALUES (?, ?, ?, ?, ?, ?)",
+                     (item_id, tipo, qtd, motivo, observacao, session.get('matricula','')))
+        conn.commit()
+    log_audit('movimentar_estoque', 'item_estoque', str(item_id), f"{tipo} {qtd}")
+    flash(f"{'Entrada' if tipo=='entrada' else 'Saída'} registrada", 'success')
+    return redirect(request.referrer or '/estoque')
+
 def get_config(chave, default=None):
     r = query("SELECT valor FROM configuracoes WHERE chave = ?", (chave,), one=True)
     return r['valor'] if r else default
