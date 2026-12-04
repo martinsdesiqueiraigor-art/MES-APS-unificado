@@ -79,6 +79,14 @@ def test_telas_sem_cor_antiga(tela):
         assert cor not in txt, f"{tela}: {cor}"
 
 
+TELAS_STANDALONE = ["tv", "impressao"]
+
+@pytest.mark.parametrize("tela", TELAS_STANDALONE)
+def test_telas_standalone_sem_cor_antiga(tela):
+    txt = pathlib.Path(ROOT, "templates", f"{tela}.html").read_text(encoding="utf-8").lower()
+    for cor in CORES_ANTIGAS:
+        assert cor not in txt, f"{tela}: {cor}"
+
 def test_operador_acao_principal(mes):
     from conftest import csrf
     c = logado(mes, "operador")

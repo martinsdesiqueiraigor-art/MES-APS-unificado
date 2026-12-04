@@ -1,33 +1,81 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="30">
-<title>TV de Produção</title>
-<style>
-body{margin:0;background:#05080f;color:#e2e8f0;font-family:'Segoe UI',Arial,sans-serif;padding:18px}
-h1{margin:0 0 4px;font-size:26px;color:#4fc3f7}.sub{color:#78909c;font-size:13px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.m{border-radius:12px;padding:16px;background:#0d1b2a;border:2px solid #1a2a3a}
-.m.prod{border-color:#10b981}.m.par{border-color:#ef4444;background:#2a0f12;animation:p 1.4s ease-in-out infinite}
-@keyframes p{50%{opacity:.7}}
-.cod{font-size:28px;font-weight:900}.desc{color:#90a4ae;font-size:13px}
-.st{display:inline-block;margin:8px 0;padding:4px 10px;border-radius:6px;font-weight:800;font-size:14px}
-.prod .st{background:#065f46}.par .st{background:#b91c1c}.livre .st{background:#334155}
-.l{font-size:15px;margin-top:4px}.oee{font-size:34px;font-weight:900;font-family:monospace;margin-top:8px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
-.k{display:flex;gap:10px;flex-wrap:wrap}.k div{background:#0d1b2a;border:1px solid #1a2a3a;border-radius:8px;padding:8px 14px;text-align:center}
-.k b{display:block;font-size:22px}.k span{font-size:11px;color:#78909c}
-</style></head><body data-testid="tv-page">
-<div class="top"><div><h1>📺 Produção em Tempo Real</h1><div class="sub">Atualiza a cada 30 s · {{ agora.strftime('%d/%m/%Y %H:%M') }}</div></div>
-<div class="k"><div><b style="color:#10b981" data-testid="tv-total-prod">{{ cont.prod }}</b><span>Produzindo</span></div>
-<div><b style="color:#ef4444" data-testid="tv-total-par">{{ cont.par }}</b><span>Paradas</span></div>
-<div><b style="color:#94a3b8" data-testid="tv-total-livre">{{ cont.livre }}</b><span>Livres</span></div></div></div>
-<div class="grid">
-{% for m in maquinas %}
-<div class="m {{ m.classe }}" data-testid="tv-maquina-{{ m.codigo }}">
-  <div class="cod">{{ m.codigo }}</div><div class="desc">{{ m.descricao }}</div>
-  <div class="st">{{ m.status }}</div>
-  {% if m.parada %}<div class="l">🚨 {{ m.parada.motivo }} · <b>{{ m.parada.minutos }} min</b></div><div class="l">👤 {{ m.parada.operador }}</div>{% endif %}
-  {% if m.ap %}<div class="l">📋 {{ m.ap.num_op }} · Etapa {{ m.ap.numero_etapa }}</div><div class="l">👤 {{ m.ap.nome or m.ap.operador }} · ⏱ {{ m.ap.minutos }} min</div>{% endif %}
-  <div class="oee" style="color:{{ '#78909c' if m.oee is none else ('#10b981' if m.oee >= 75 else ('#f59e0b' if m.oee >= 50 else '#ef4444')) }}">{{ '—' if m.oee is none else m.oee ~ '%' }}</div><div class="desc">OEE de hoje</div>
-</div>
-{% endfor %}
-</div></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0f172a">
+    <meta http-equiv="refresh" content="30">
+    <title>TV · Casillas MES</title>
+    <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body { background: #0f172a; color: #e2e8f0; font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; padding: 18px; }
+        .topo-tv { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+        .marca-tv { display: flex; align-items: center; gap: 12px; }
+        .marca-tv img { height: 42px; width: 42px; }
+        .marca-nome { font-size: 24px; font-weight: 800; letter-spacing: .3px; }
+        .marca-nome b { color: #f97316; }
+        .marca-sub { font-size: 13px; color: #94a3b8; margin-top: 2px; }
+        .k { display: flex; gap: 10px; flex-wrap: wrap; }
+        .k div { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px 16px; text-align: center; min-width: 96px; }
+        .k b { display: block; font-size: 26px; font-weight: 900; }
+        .k span { font-size: 11px; color: #94a3b8; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+        .m { border-radius: 12px; padding: 16px; background: #1e293b; border: 2px solid #334155; }
+        .m.prod { border-color: #16a34a; }
+        .m.par { border-color: #dc2626; background: #2a1215; animation: pisca 1.4s ease-in-out infinite; }
+        @keyframes pisca { 50% { opacity: .55; } }
+        .cod { font-size: 28px; font-weight: 900; }
+        .desc { color: #94a3b8; font-size: 13px; }
+        .st { display: inline-block; margin: 8px 0; padding: 4px 12px; border-radius: 6px; font-weight: 800; font-size: 14px; }
+        .m.prod .st { background: #15803d; color: #fff; }
+        .m.par  .st { background: #b91c1c; color: #fff; }
+        .m.livre .st { background: #334155; color: #e2e8f0; }
+        .l { font-size: 15px; margin-top: 4px; }
+        .oee { font-size: 34px; font-weight: 900; font-family: ui-monospace, monospace; margin-top: 8px; }
+        @media (max-width: 480px) {
+            body { padding: 12px; }
+            .marca-nome { font-size: 20px; }
+            .k b { font-size: 22px; }
+        }
+    </style>
+</head>
+<body data-testid="tv-page">
+    <div class="topo-tv">
+        <div class="marca-tv">
+            <img src="/static/img/logo.svg" alt="">
+            <div>
+                <div class="marca-nome">Casillas <b>MES</b></div>
+                <div class="marca-sub">Produção em tempo real · {{ agora.strftime('%d/%m/%Y %H:%M') }} · atualiza a cada 30 s</div>
+            </div>
+        </div>
+        <div class="k">
+            <div><b style="color:#22c55e" data-testid="tv-total-prod">{{ cont.prod }}</b><span>Produzindo</span></div>
+            <div><b style="color:#ef4444" data-testid="tv-total-par">{{ cont.par }}</b><span>Paradas</span></div>
+            <div><b style="color:#94a3b8" data-testid="tv-total-livre">{{ cont.livre }}</b><span>Livres</span></div>
+        </div>
+    </div>
+
+    <div class="grid">
+    {% for m in maquinas %}
+        <div class="m {{ m.classe }}" data-testid="tv-maquina-{{ m.codigo }}">
+            <div class="cod">{{ m.codigo }}</div>
+            <div class="desc">{{ m.descricao }}</div>
+            <div class="st">{{ m.status }}</div>
+            {% if m.parada %}
+            <div class="l">Motivo: {{ m.parada.motivo }} · <b>{{ m.parada.minutos }} min</b></div>
+            <div class="l">Operador: {{ m.parada.operador }}</div>
+            {% endif %}
+            {% if m.ap %}
+            <div class="l">{{ m.ap.num_op }} · Etapa {{ m.ap.numero_etapa }}</div>
+            <div class="l">{{ m.ap.nome or m.ap.operador }} · {{ m.ap.minutos }} min</div>
+            {% endif %}
+            <div class="oee" style="color:{{ '#94a3b8' if m.oee is none else ('#22c55e' if m.oee >= 75 else ('#f59e0b' if m.oee >= 50 else '#ef4444')) }}">{{ '—' if m.oee is none else m.oee ~ '%' }}</div>
+            <div class="desc">OEE de hoje</div>
+        </div>
+    {% endfor %}
+    </div>
+</body>
+</html>
