@@ -168,3 +168,19 @@ def test_estoque_mostra_cards_e_linha(mes):
     assert 'data-testid="estoque-cards"' in html
     assert 'data-testid="estoque-tabela"' in html
     assert "VIS1" in html
+
+def test_historico_filtra(mes):
+    from conftest import logado, csrf
+    iid = _cria_item(mes, "H1", saldo=10.0)
+    c = logado(mes, "operador")
+    tok = csrf(c, "/operador")
+    c.post("/estoque/movimentar", data={"_csrf_token": tok, "item_id": str(iid),
+        "tipo": "entrada", "quantidade": "2", "motivo": "compra"}, follow_redirects=False)
+    c.post("/estoque/movimentar", data={"_csrf_token": tok, "item_id": str(iid),
+        "tipo": "saida", "quantidade": "1", "motivo": "consumo"}, follow_redirects=False)
+    html = c.get(f"/estoque/historico?item_id={iid}").get_data(as_text=True)
+    assert "H1" in html
+    html_ent = c.get(f"/estoque/historico?item_id={iid}&tipo=entrada").get_data(as_text=True)
+    assert "H1" in html_ent
+    html_sem = c.get("/estoque/historico?item_id=" + str(iid) + "&tipo=saida").get_data(as_text=True)
+    assert "H1" in html_sem

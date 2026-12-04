@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import ic %}
+{% block titulo %}Histórico de Estoque · Casillas MES{% endblock %}
+{% block conteudo %}
+<div class="card">
+  <h3>{{ ic('history') }} Histórico de Movimentações</h3>
+  <form method="GET" action="/estoque/historico" class="filter-row">
+    <select name="item_id" data-testid="hist-est-item">
+      <option value="">Todos itens</option>
+      {% for i in itens %}<option value="{{ i.id }}" {% if item_id == i.id|string %}selected{% endif %}>{{ i.codigo }} — {{ i.nome }}</option>{% endfor %}
+    </select>
+    <select name="tipo" data-testid="hist-est-tipo">
+      <option value="">Todos tipos</option>
+      <option value="entrada" {% if tipo=='entrada' %}selected{% endif %}>Entrada</option>
+      <option value="saida" {% if tipo=='saida' %}selected{% endif %}>Saída</option>
+    </select>
+    <input type="date" name="de" value="{{ de }}" data-testid="hist-est-de">
+    <input type="date" name="ate" value="{{ ate }}" data-testid="hist-est-ate">
+    <button class="btn btn-warning" data-testid="btn-hist-est-filtrar">{{ ic('search', 'ic-sm') }} Filtrar</button>
+    <a class="btn btn-secondary" href="/estoque">{{ ic('clipboard', 'ic-sm') }} Estoque</a>
+  </form>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Data</th><th>Item</th><th>Tipo</th><th>Qtd</th><th>Motivo</th><th>Observação</th><th>Usuário</th></tr></thead>
+    <tbody>
+    {% for m in movimentos %}
+    <tr>
+      <td style="font-size:11px;">{{ m.data_hora }}</td>
+      <td><strong>{{ m.item_codigo }}</strong> — {{ m.item_nome }}</td>
+      <td>{% if m.tipo == 'entrada' %}<span class="badge badge-success">Entrada</span>{% else %}<span class="badge badge-danger">Saída</span>{% endif %}</td>
+      <td>{{ '%.2f'|format(m.quantidade) }}</td>
+      <td>{{ m.motivo or '—' }}</td>
+      <td>{{ m.observacao or '—' }}</td>
+      <td>{{ m.usuario or '—' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="text-muted" style="text-align:center;">Nenhuma movimentação</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

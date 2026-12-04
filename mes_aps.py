@@ -589,6 +589,33 @@ def estoque_categoria_desativar(cid):
     flash('Categoria desativada', 'success')
     return redirect(url_for('estoque_categorias'))
 
+# --- Estoque: histórico (Etapa 3a) ---
+@app.route('/estoque/historico')
+@login_required
+def estoque_historico():
+    item_id = request.args.get('item_id') or ''
+    tipo = request.args.get('tipo') or ''
+    de = request.args.get('de') or ''
+    ate = request.args.get('ate') or ''
+    sql = """SELECT m.*, i.codigo AS item_codigo, i.nome AS item_nome
+             FROM movimentos_estoque m
+             JOIN itens_estoque i ON i.id = m.item_id
+             WHERE 1=1"""
+    params = []
+    if item_id:
+        sql += " AND m.item_id = ?"; params.append(item_id)
+    if tipo in ('entrada','saida'):
+        sql += " AND m.tipo = ?"; params.append(tipo)
+    if de:
+        sql += " AND date(m.data_hora) >= ?"; params.append(de)
+    if ate:
+        sql += " AND date(m.data_hora) <= ?"; params.append(ate)
+    sql += " ORDER BY m.data_hora DESC, m.id DESC LIMIT 500"
+    movs = query(sql, tuple(params)) or []
+    itens = query("SELECT id, codigo, nome FROM itens_estoque ORDER BY codigo") or []
+    return render_template('telas/estoque_historico.html', movimentos=movs, itens=itens,
+                           item_id=item_id, tipo=tipo, de=de, ate=ate)
+
 # --- Estoque: tela principal (Etapa 3a) ---
 @app.route('/estoque')
 @login_required
