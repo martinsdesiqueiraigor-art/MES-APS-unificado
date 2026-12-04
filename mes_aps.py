@@ -492,6 +492,41 @@ def _ensure_upgrades():
     except Exception as e:
         print(f"[upgrade] {e}")
 
+# --- Estoque: categorias (Etapa 3a) ---
+@app.route('/supervisor/estoque/categorias')
+def estoque_categorias():
+    cats = query("SELECT * FROM categorias_estoque ORDER BY nome") or []
+    return render_template('telas/estoque_categorias.html', categorias=cats)
+
+@app.route('/supervisor/estoque/categorias/nova', methods=['POST'])
+def estoque_categoria_nova():
+    nome = (request.form.get('nome') or '').strip()
+    if not nome:
+        flash('Informe o nome da categoria', 'warning')
+        return redirect(url_for('estoque_categorias'))
+    query("INSERT OR IGNORE INTO categorias_estoque (nome, ativo) VALUES (?, 1)", (nome,), commit=True)
+    log_audit('criar', 'categoria_estoque', nome)
+    flash('Categoria criada', 'success')
+    return redirect(url_for('estoque_categorias'))
+
+@app.route('/supervisor/estoque/categorias/renomear/<int:cid>', methods=['POST'])
+def estoque_categoria_renomear(cid):
+    nome = (request.form.get('nome') or '').strip()
+    if not nome:
+        flash('Informe o nome', 'warning')
+        return redirect(url_for('estoque_categorias'))
+    query("UPDATE categorias_estoque SET nome = ? WHERE id = ?", (nome, cid), commit=True)
+    log_audit('editar', 'categoria_estoque', str(cid), nome)
+    flash('Categoria atualizada', 'success')
+    return redirect(url_for('estoque_categorias'))
+
+@app.route('/supervisor/estoque/categorias/desativar/<int:cid>', methods=['POST'])
+def estoque_categoria_desativar(cid):
+    query("UPDATE categorias_estoque SET ativo = 0 WHERE id = ?", (cid,), commit=True)
+    log_audit('desativar', 'categoria_estoque', str(cid))
+    flash('Categoria desativada', 'success')
+    return redirect(url_for('estoque_categorias'))
+
 def get_config(chave, default=None):
     r = query("SELECT valor FROM configuracoes WHERE chave = ?", (chave,), one=True)
     return r['valor'] if r else default

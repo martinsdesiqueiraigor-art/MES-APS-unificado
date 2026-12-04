@@ -33,3 +33,32 @@ def test_check_tipo_movimento(mes):
         with pytest.raises(sqlite3.IntegrityError):
             c.execute("INSERT INTO movimentos_estoque (item_id, tipo, quantidade, motivo, usuario) "
                       "VALUES (?, 'transferencia', 1, 'ajuste', 'admin')", (item_id,))
+
+def test_categorias_crud(mes):
+    from conftest import logado, csrf
+    c = logado(mes, "admin")
+    r = c.get("/supervisor/estoque/categorias")
+    assert r.status_code == 200
+    tok = csrf(c, "/supervisor/estoque/categorias")
+    r = c.post("/supervisor/estoque/categorias/nova",
+               data={"nome": "Matéria-prima", "_csrf_token": tok})
+    assert r.status_code in (200, 302)
+    linha = mes.query("SELECT * FROM categorias_estoque WHERE nome = 'Matéria-prima'", one=True)
+    assert linha is not None and linha["ativo"] == 1
+    cid = linha["id"]
+    r = c.post(f"/supervisor/estoque/categorias/renomear/{cid}",
+               data={"nome": "Matéria Prima", "_csrf_token": tok})
+    assert r.status_code in (200, 302)
+    ren = mes.query("SELECT nome FROM categorias_estoque WHERE id = ?", (cid,), one=True)
+    assert ren["nome"] == "Matéria Prima"
+    r = c.post(f"/supervisor/estoque/categorias/desativar/{cid}",
+               data={"_csrf_token": tok})
+    assert r.status_code in (200, 302)
+    des = mes.query("SELECT ativo FROM categorias_estoque WHERE id = ?", (cid,), one=True)
+    assert des["ativo"] == 0
+
+def test_categorias_operador_negado(mes):
+    from conftest import logado
+    c = logado(mes, "operador")
+    r = c.get("/supervisor/estoque/categorias", follow_redirects=False)
+    assert r.status_code in (302, 403)
