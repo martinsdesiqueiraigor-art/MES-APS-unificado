@@ -62,3 +62,39 @@ def test_categorias_operador_negado(mes):
     c = logado(mes, "operador")
     r = c.get("/supervisor/estoque/categorias", follow_redirects=False)
     assert r.status_code in (302, 403)
+
+def _cria_categoria(mes, nome="Matéria-prima"):
+    mes.query("INSERT INTO categorias_estoque (nome, ativo) VALUES (?, 1)", (nome,), commit=True)
+    return mes.query("SELECT id FROM categorias_estoque WHERE nome = ?", (nome,), one=True)["id"]
+
+def test_item_crud(mes):
+    from conftest import logado, csrf
+    c = logado(mes, "admin")
+    cid = _cria_categoria(mes)
+    tok = csrf(c, "/supervisor/estoque/categorias")
+    r = c.get("/supervisor/estoque/item/novo")
+    assert r.status_code == 200
+    r = c.post("/supervisor/estoque/item/novo", data={
+        "_csrf_token": tok, "codigo": "CH-01", "nome": "Chapa 3mm",
+        "categoria_id": str(cid), "unidade": "m", "estoque_minimo": "10",
+        "localizacao": "Rua A", "ativo": "1"}, follow_redirects=False)
+    assert r.status_code in (200, 302)
+    it = mes.query("SELECT * FROM itens_estoque WHERE codigo = 'CH-01'", one=True)
+    assert it is not None and float(it["estoque_minimo"]) == 10.0
+    iid = it["id"]
+    r = c.get(f"/supervisor/estoque/item/editar/{iid}")
+    assert r.status_code == 200
+    r = c.post(f"/supervisor/estoque/item/editar/{iid}", data={
+        "_csrf_token": tok, "codigo": "CH-01", "nome": "Chapa 3mm Polida",
+        "categoria_id": str(cid), "unidade": "m", "estoque_minimo": "12",
+        "localizacao": "Rua B", "ativo": "1"}, follow_redirects=False)
+    assert r.status_code in (200, 302)
+    up = mes.query("SELECT * FROM itens_estoque WHERE id = ?", (iid,), one=True)
+    assert up["nome"] == "Chapa 3mm Polida"
+    assert float(up["estoque_minimo"]) == 12.0
+
+def test_item_operador_negado(mes):
+    from conftest import logado
+    c = logado(mes, "operador")
+    r = c.get("/supervisor/estoque/item/novo", follow_redirects=False)
+    assert r.status_code in (302, 403)

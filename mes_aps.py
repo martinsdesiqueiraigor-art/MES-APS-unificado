@@ -492,6 +492,68 @@ def _ensure_upgrades():
     except Exception as e:
         print(f"[upgrade] {e}")
 
+# --- Estoque: itens (Etapa 3a) ---
+UNIDADES_ESTOQUE = ('un','m','kg','L','jogo','pç')
+
+def _estoque_categorias_ativas():
+    return query("SELECT * FROM categorias_estoque WHERE ativo = 1 ORDER BY nome") or []
+
+@app.route('/supervisor/estoque/item/novo', methods=['GET','POST'])
+def estoque_item_novo():
+    if request.method == 'GET':
+        return render_template('telas/estoque_item_form.html', item=None,
+                               categorias=_estoque_categorias_ativas(), unidades=UNIDADES_ESTOQUE)
+    dados = {
+        'codigo': (request.form.get('codigo') or '').strip(),
+        'nome': (request.form.get('nome') or '').strip(),
+        'categoria_id': request.form.get('categoria_id') or None,
+        'unidade': request.form.get('unidade') or 'un',
+        'estoque_minimo': float(request.form.get('estoque_minimo') or 0),
+        'localizacao': (request.form.get('localizacao') or '').strip(),
+        'ativo': 1 if request.form.get('ativo') else 0,
+    }
+    if not dados['codigo'] or not dados['nome'] or dados['unidade'] not in UNIDADES_ESTOQUE:
+        flash('Preencha código, nome e unidade válida', 'warning')
+        return redirect(url_for('estoque_item_novo'))
+    try:
+        query("INSERT INTO itens_estoque (codigo, nome, categoria_id, unidade, estoque_minimo, localizacao, ativo) "
+              "VALUES (?, ?, ?, ?, ?, ?, ?)",
+              (dados['codigo'], dados['nome'], dados['categoria_id'], dados['unidade'],
+               dados['estoque_minimo'], dados['localizacao'], dados['ativo']), commit=True)
+    except Exception:
+        flash('Código já cadastrado', 'danger')
+        return redirect(url_for('estoque_item_novo'))
+    log_audit('criar', 'item_estoque', dados['codigo'])
+    flash('Item criado', 'success')
+    return redirect(url_for('estoque_item_novo'))
+
+@app.route('/supervisor/estoque/item/editar/<int:iid>', methods=['GET','POST'])
+def estoque_item_editar(iid):
+    item = query("SELECT * FROM itens_estoque WHERE id = ?", (iid,), one=True)
+    if not item:
+        abort(404)
+    if request.method == 'GET':
+        return render_template('telas/estoque_item_form.html', item=item,
+                               categorias=_estoque_categorias_ativas(), unidades=UNIDADES_ESTOQUE)
+    dados = {
+        'codigo': (request.form.get('codigo') or '').strip(),
+        'nome': (request.form.get('nome') or '').strip(),
+        'categoria_id': request.form.get('categoria_id') or None,
+        'unidade': request.form.get('unidade') or 'un',
+        'estoque_minimo': float(request.form.get('estoque_minimo') or 0),
+        'localizacao': (request.form.get('localizacao') or '').strip(),
+        'ativo': 1 if request.form.get('ativo') else 0,
+    }
+    if not dados['codigo'] or not dados['nome'] or dados['unidade'] not in UNIDADES_ESTOQUE:
+        flash('Preencha código, nome e unidade válida', 'warning')
+        return redirect(url_for('estoque_item_editar', iid=iid))
+    query("UPDATE itens_estoque SET codigo=?, nome=?, categoria_id=?, unidade=?, estoque_minimo=?, localizacao=?, ativo=? WHERE id=?",
+          (dados['codigo'], dados['nome'], dados['categoria_id'], dados['unidade'],
+           dados['estoque_minimo'], dados['localizacao'], dados['ativo'], iid), commit=True)
+    log_audit('editar', 'item_estoque', str(iid))
+    flash('Item atualizado', 'success')
+    return redirect(url_for('estoque_item_editar', iid=iid))
+
 # --- Estoque: categorias (Etapa 3a) ---
 @app.route('/supervisor/estoque/categorias')
 def estoque_categorias():
