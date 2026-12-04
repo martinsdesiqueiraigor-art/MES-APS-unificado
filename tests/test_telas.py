@@ -61,6 +61,14 @@ TELAS_MIGRADAS = [
     "consulta",
     "acompanhar",
     "roteiro_gestao",
+    "fila",
+    "saude",
+    "relatorios",
+    "gerenciar",
+    "historico",
+    "auditoria",
+    "backup",
+    "manual",
 ]
 
 

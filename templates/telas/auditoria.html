@@ -1,17 +1,24 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ic %}
+{% block titulo %}Auditoria · Casillas MES{% endblock %}
 {% block conteudo %}
-
-    <div class="card"><h3>📜 Auditoria de Mudanças</h3>
-    <p style="font-size:11px;color:#78909c;">Total: {{ total }} · Página {{ page }}/{{ total_pages }}</p>
-    <table class="rep"><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th><th>Detalhes</th></tr>
+<div class="card">
+  <h3>{{ ic('shield') }} Auditoria de Mudanças</h3>
+  <p class="text-muted" style="font-size:11px;">Total: {{ total }} · Página {{ page }}/{{ total_pages }}</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th><th>Detalhes</th></tr></thead>
+    <tbody>
     {% for r in rows %}<tr>
       <td style="font-size:11px;">{{ r.data_hora }}</td><td>{{ r.usuario }}</td>
-      <td><span class="badge b-pend">{{ r.acao }}</span></td><td>{{ r.entidade }}</td>
+      <td><span class="badge badge-info">{{ r.acao }}</span></td><td>{{ r.entidade }}</td>
       <td>{{ r.entidade_id }}</td><td style="font-size:11px;">{{ r.detalhes or '-' }}</td>
-    </tr>{% endfor %}</table>
-    <div class="pagination">
-      {% if page > 1 %}<a href="?page={{ page-1 }}">‹</a>{% endif %}
-      <span class="cur">{{ page }}</span>
-      {% if page < total_pages %}<a href="?page={{ page+1 }}">›</a>{% endif %}
-    </div></div>
+    </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <div class="pagination">
+    {% if page > 1 %}<a href="?page={{ page-1 }}">‹</a>{% endif %}
+    <span class="cur">{{ page }}</span>
+    {% if page < total_pages %}<a href="?page={{ page+1 }}">›</a>{% endif %}
+  </div>
+</div>
 {% endblock %}
