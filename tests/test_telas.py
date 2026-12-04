@@ -51,7 +51,17 @@ def test_funcoes_de_modal_disponiveis():
 
 
 CORES_ANTIGAS = ["#0d1b2a", "#111927", "#1a2a3a", "#0a0e17", "#4fc3f7", "#78909c", "#1a3a4a", "#1a237e"]
-TELAS_MIGRADAS = ["_login_card", "login", "trocar_senha", "operador", "supervisor"]
+TELAS_MIGRADAS = [
+    "_login_card",
+    "login",
+    "trocar_senha",
+    "operador",
+    "supervisor",
+    "pcp",
+    "consulta",
+    "acompanhar",
+    "roteiro_gestao",
+]
 
 
 @pytest.mark.parametrize("tela", TELAS_MIGRADAS)

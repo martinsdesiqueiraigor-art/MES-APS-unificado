@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ic %}
+{% block titulo %}Consulta de OP · Casillas MES{% endblock %}
 {% block conteudo %}
 <div class="card">
-    <h3>🔍 Consultar Ordem de Produção</h3>
+    <h3>{{ ic('search') }} Consultar Ordem de Produção</h3>
     <form method="POST" action="/supervisor/consulta/buscar">
         <div class="form-group">
             <label>Número da OP</label>
@@ -12,13 +14,13 @@
                 {% endfor %}
             </select>
         </div>
-        <button type="submit" class="btn btn-primary">🔍 Buscar</button>
+        <button type="submit" class="btn btn-warning">{{ ic('search', 'ic-sm') }} Buscar</button>
     </form>
 </div>
 
 {% if op_detalhes %}
-<div class="card" style="border-top: 4px solid #4fc3f7;">
-    <h3>📋 Informações da OP</h3>
+<div class="card">
+    <h3>{{ ic('clipboard') }} Informações da OP</h3>
     <div class="grid-2">
         <div><strong>OP:</strong> {{ op_detalhes.num_op }}</div>
         <div><strong>Desenho:</strong> {{ op_detalhes.numero_desenho }} - {{ op_detalhes.nome_peca }}</div>
@@ -30,9 +32,9 @@
 </div>
 
 <div class="card">
-    <h3>📊 Apontamentos da OP</h3>
+    <h3>{{ ic('chart') }} Apontamentos da OP</h3>
     {% if apontamentos %}
-    <table class="table">
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Data</th><th>Operador</th><th>Etapa</th><th>Peças</th><th>Refugo</th><th>Máquina</th></tr></thead>
         <tbody>
         {% for a in apontamentos %}
@@ -46,24 +48,18 @@
         </tr>
         {% endfor %}
         </tbody>
-    </table>
+    </table></div>
     <div class="grid-2" style="margin-top:10px;">
-        <div class="metric-card">
-            <div class="value" style="color:#81c784;">{{ total_apontamentos|sum(attribute='qtd_boas') }}</div>
-            <div class="label">Total Produzido</div>
-        </div>
-        <div class="metric-card">
-            <div class="value" style="color:#ef9a9a;">{{ total_apontamentos|sum(attribute='refugo') }}</div>
-            <div class="label">Total Refugo</div>
-        </div>
+        <div class="metric-card"><div class="value">{{ total_apontamentos|sum(attribute='qtd_boas') }}</div><div class="label">Total Produzido</div></div>
+        <div class="metric-card"><div class="value">{{ total_apontamentos|sum(attribute='refugo') }}</div><div class="label">Total Refugo</div></div>
     </div>
     {% else %}
     <p class="text-muted">Nenhum apontamento registrado para esta OP</p>
     {% endif %}
-    
+
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-        <a href="/pcp/imprimir/{{ op_detalhes.num_op }}" target="_blank" class="btn btn-sm btn-info" style="flex:1;text-align:center;text-decoration:none;">🖨️ Imprimir OP</a>
-        <a href="/relatorio/csv/op/{{ op_detalhes.num_op }}" class="btn btn-sm btn-primary" style="flex:1;text-align:center;text-decoration:none;">📥 Exportar CSV</a>
+        <a href="/pcp/imprimir/{{ op_detalhes.num_op }}" target="_blank" class="btn btn-secondary" style="flex:1;text-align:center;">{{ ic('file', 'ic-sm') }} Imprimir OP</a>
+        <a href="/relatorio/csv/op/{{ op_detalhes.num_op }}" class="btn btn-warning" style="flex:1;text-align:center;">{{ ic('download', 'ic-sm') }} Exportar CSV</a>
     </div>
 </div>
 {% endif %}
