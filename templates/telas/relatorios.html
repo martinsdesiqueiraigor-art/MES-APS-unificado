@@ -4,23 +4,27 @@
 {% block conteudo %}
 <div class="card">
   <h3>{{ ic('chart') }} Relatórios (Fase 3)</h3>
-  <form method="GET" action="/supervisor/relatorios" class="filter-row">
-    <input type="date" name="date_from" value="{{ date_from or '' }}" data-testid="filter-date-from">
-    <input type="date" name="date_to" value="{{ date_to or '' }}" data-testid="filter-date-to">
-    <select name="machine" data-testid="filter-machine">
-      <option value="">Todas máquinas</option>
-      {% for m in maquinas %}<option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina==machine %}selected{% endif %}>{{ m.codigo_maquina }} - {{ m.descricao }}</option>{% endfor %}
-    </select>
-    <button class="btn btn-warning" data-testid="btn-filtrar">{{ ic('search', 'ic-sm') }} Filtrar</button>
-    <a class="btn btn-success" href="/relatorio/csv/mes" data-testid="btn-export-csv">{{ ic('download', 'ic-sm') }} CSV</a>
-    <a class="btn btn-secondary" href="/supervisor/export/oee/xlsx" data-testid="btn-export-oee-xlsx">{{ ic('download', 'ic-sm') }} OEE XLSX</a>
-    <a class="btn btn-secondary" href="/supervisor/export/oee/pdf" data-testid="btn-export-oee-pdf">{{ ic('download', 'ic-sm') }} OEE PDF</a>
-    <a class="btn btn-secondary" href="/supervisor/export/pareto/xlsx" data-testid="btn-export-pareto-xlsx">{{ ic('download', 'ic-sm') }} Pareto XLSX</a>
-    <a class="btn btn-secondary" href="/supervisor/export/pareto/pdf" data-testid="btn-export-pareto-pdf">{{ ic('download', 'ic-sm') }} Pareto PDF</a>
-    <a class="btn btn-secondary" href="/supervisor/export/aging/xlsx" data-testid="btn-export-aging-xlsx">{{ ic('download', 'ic-sm') }} Aging XLSX</a>
-    <a class="btn btn-secondary" href="/supervisor/export/aging/pdf" data-testid="btn-export-aging-pdf">{{ ic('download', 'ic-sm') }} Aging PDF</a>
-    <a class="btn btn-secondary" href="/supervisor/export/produtividade/xlsx" data-testid="btn-export-prod-xlsx">{{ ic('download', 'ic-sm') }} Prod. XLSX</a>
-    <a class="btn btn-secondary" href="/supervisor/export/produtividade/pdf" data-testid="btn-export-prod-pdf">{{ ic('download', 'ic-sm') }} Prod. PDF</a>
+  <form method="GET" action="/supervisor/relatorios">
+    <div class="filter-row">
+      <input type="date" name="date_from" value="{{ date_from or '' }}" data-testid="filter-date-from">
+      <input type="date" name="date_to" value="{{ date_to or '' }}" data-testid="filter-date-to">
+      <select name="machine" data-testid="filter-machine">
+        <option value="">Todas máquinas</option>
+        {% for m in maquinas %}<option value="{{ m.codigo_maquina }}" {% if m.codigo_maquina==machine %}selected{% endif %}>{{ m.codigo_maquina }} - {{ m.descricao }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-warning" data-testid="btn-filtrar">{{ ic('search', 'ic-sm') }} Filtrar</button>
+    </div>
+    <div class="grid-2" style="margin-top:8px;">
+      <a class="btn btn-success" href="/relatorio/csv/mes" data-testid="btn-export-csv">{{ ic('download', 'ic-sm') }} CSV</a>
+      <a class="btn btn-secondary" href="/supervisor/export/oee/xlsx" data-testid="btn-export-oee-xlsx">{{ ic('download', 'ic-sm') }} OEE XLSX</a>
+      <a class="btn btn-secondary" href="/supervisor/export/oee/pdf" data-testid="btn-export-oee-pdf">{{ ic('download', 'ic-sm') }} OEE PDF</a>
+      <a class="btn btn-secondary" href="/supervisor/export/pareto/xlsx" data-testid="btn-export-pareto-xlsx">{{ ic('download', 'ic-sm') }} Pareto XLSX</a>
+      <a class="btn btn-secondary" href="/supervisor/export/pareto/pdf" data-testid="btn-export-pareto-pdf">{{ ic('download', 'ic-sm') }} Pareto PDF</a>
+      <a class="btn btn-secondary" href="/supervisor/export/aging/xlsx" data-testid="btn-export-aging-xlsx">{{ ic('download', 'ic-sm') }} Aging XLSX</a>
+      <a class="btn btn-secondary" href="/supervisor/export/aging/pdf" data-testid="btn-export-aging-pdf">{{ ic('download', 'ic-sm') }} Aging PDF</a>
+      <a class="btn btn-secondary" href="/supervisor/export/produtividade/xlsx" data-testid="btn-export-prod-xlsx">{{ ic('download', 'ic-sm') }} Prod. XLSX</a>
+      <a class="btn btn-secondary" href="/supervisor/export/produtividade/pdf" data-testid="btn-export-prod-pdf">{{ ic('download', 'ic-sm') }} Prod. PDF</a>
+    </div>
   </form>
 
   <h4>{{ ic('chart') }} OEE por Máquina</h4>
